@@ -219,6 +219,23 @@ final class Pet
         ];
     }
 
+    /** Only what the sprite draws: the moonling peeking from the corner off Home (spec 2026-12-03-luna-moonling-peek). */
+    public static function look(User $user): array
+    {
+        $pet = Moonlings::active($user);
+
+        return [
+            'name' => $pet->name,
+            'kind' => $pet->kind,
+            'palette' => $pet->palette,
+            'wear' => $pet->wear,
+            'dyes' => $pet->dyes,
+            'stage' => self::stageFor(Moonlings::xp($pet)),
+            'crown' => in_array($user->id, PetDuels::champions(), true),
+            'mood' => self::feelings($user)['mood']['level'],
+        ];
+    }
+
     /** Today's first pat: no XP, once an office day. */
     public static function pat(User $user): void
     {

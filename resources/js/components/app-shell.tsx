@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import AppLogo from '@/components/app-logo';
 import { BloomDock } from '@/components/bloom-dock';
 import { NotificationBell } from '@/components/notification-bell';
+import { PetPeek } from '@/components/pet-peek';
 import { ThemeToggle } from '@/components/theme-toggle';
 import {
     DropdownMenu,
@@ -66,6 +67,7 @@ export function AppShell({
                 <div className="mx-auto max-w-[1200px]">{children}</div>
             </main>
 
+            <PetPeek />
             <BloomDock />
         </div>
     );

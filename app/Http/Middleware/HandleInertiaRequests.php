@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\User;
 use App\Services\Notify;
+use App\Services\Pet;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
 use Inertia\Middleware;
@@ -51,6 +52,8 @@ class HandleInertiaRequests extends Middleware
             ],
             // The bell and the dock dots. A closure, so the bell's poll can reload just this.
             'notifications' => fn () => $request->user() ? $this->notifications($request->user()) : null,
+            // Home has its own moonling card; everywhere else it peeks from the corner.
+            'pet_peek' => fn () => $request->user() && ! $request->routeIs('dashboard') ? Pet::look($request->user()) : null,
         ];
     }
 
