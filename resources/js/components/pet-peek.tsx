@@ -4,7 +4,7 @@ import { PetBubble, useBubble } from '@/components/pet-bubble';
 import { PetSprite } from '@/components/pet-sprite';
 import { ocs, petIdle, petPet, petPoke } from '@/lib/ocs';
 import type { MoodLevel, Pet } from '@/lib/pet';
-import { peekTransition } from '@/lib/pet-peek-motion';
+import { peekSpots, peekTransition } from '@/lib/pet-peek-motion';
 import { usePetPlay } from '@/lib/pet-play';
 import { peekLine } from '@/lib/pet-voice';
 
@@ -18,6 +18,9 @@ const IDLE_MS = 6000;
 
 /** The --dur-slow slide, and how long it shows just its eyes on the way in or out. */
 const SLIDE_MS = 560;
+
+/** The share of its box its usual peek shows (POSE.peek moves it 35% off the edge). */
+const PEEK_SHOWS = 0.65;
 const EYES_MS = 700;
 
 /** Off the screen, just its eyes past the edge, its usual peek, and out to play. */
@@ -25,6 +28,8 @@ const POSE = {
     hidden: 'translate-x-[110%] -rotate-12',
     eyes: 'translate-x-[60%] -rotate-20',
     peek: 'translate-x-[35%] -rotate-12',
+    // Something to tap sits behind its peek: it ducks to a sliver, still there to tap.
+    tucked: 'translate-x-[88%] -rotate-12',
     out: '-translate-x-2 rotate-0',
 };
 type Phase = 'enter' | 'leave' | null;
@@ -84,6 +89,57 @@ function Peek({
     const [pose, setPose] = useState<keyof typeof POSE>(
         phase === 'enter' ? 'hidden' : 'peek',
     );
+    const button = useRef<HTMLButtonElement>(null);
+    const [tucked, setTucked] = useState(false);
+    const { url: page } = usePage();
+
+    // Is a link or button behind where it peeks? Checked on scroll, resize and page change.
+    useEffect(() => {
+        let frame = 0;
+        const check = () => {
+            const el = button.current;
+            if (!el) {
+                return;
+            }
+            const spots = peekSpots(
+                { w: window.innerWidth, h: window.innerHeight },
+                {
+                    w: el.offsetWidth,
+                    h: el.offsetHeight,
+                    bottom: parseFloat(getComputedStyle(el).bottom) || 0,
+                },
+                PEEK_SHOWS,
+            );
+            setTucked(
+                spots.some(({ x, y }) =>
+                    document
+                        .elementsFromPoint(x, y)
+                        .some(
+                            (hit) =>
+                                !el.contains(hit) &&
+                                hit.closest(
+                                    'a, button, input, select, textarea, [role="button"]',
+                                ) !== null,
+                        ),
+                ),
+            );
+        };
+        const soon = () => {
+            cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(check);
+        };
+        // After the page has drawn.
+        const first = window.setTimeout(check, 300);
+        window.addEventListener('scroll', soon, { passive: true });
+        window.addEventListener('resize', soon);
+
+        return () => {
+            window.clearTimeout(first);
+            cancelAnimationFrame(frame);
+            window.removeEventListener('scroll', soon);
+            window.removeEventListener('resize', soon);
+        };
+    }, [page]);
     const timer = useRef(0);
     const { url } = usePage();
     const [line, say] = useBubble();
@@ -160,6 +216,7 @@ function Peek({
 
     return (
         <button
+            ref={button}
             type="button"
             aria-label={`Play with ${pet.name ?? 'your moonling'}`}
             // Pointer taps come from usePetPlay; this is Enter or Space only (a click with no pointer).
@@ -169,7 +226,11 @@ function Peek({
                 }
             }}
             className={`fixed right-0 bottom-22 z-40 cursor-pointer touch-none transition-transform duration-(--dur-slow) motion-reduce:transition-none sm:bottom-4 ${
-                out && phase !== 'leave' ? POSE.out : POSE[pose]
+                out && phase !== 'leave'
+                    ? POSE.out
+                    : pose === 'peek' && tucked
+                      ? POSE.tucked
+                      : POSE[pose]
             }`}
         >
             <PetBubble text={line} place="corner" />
