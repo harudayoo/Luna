@@ -25,6 +25,18 @@ services:
             - default
             - proxy
 
+    # The real-time bell (Laravel Reverb, WebSockets), from the app's image. Browsers connect on REVERB_PUBLIC_PORT;
+    # the app reaches it as reverb:6001 (REVERB_HOST / REVERB_PORT in .env). 6001, not 8080: the image's nginx has that.
+    reverb:
+        image: luna-app
+        restart: unless-stopped
+        env_file: .env
+        command: ['php', '/var/www/html/artisan', 'reverb:start', '--host=0.0.0.0', '--port=6001']
+        ports:
+            - '${REVERB_PUBLIC_PORT:-8002}:6001'
+        depends_on:
+            - app
+
     # Not published to the LAN: only the app reaches it, on the compose network.
     db:
         image: mysql:8.4

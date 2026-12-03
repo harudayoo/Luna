@@ -50,6 +50,11 @@ class HandleInertiaRequests extends Middleware
                     'admin' => (bool) $request->user()?->can('admin'),
                 ],
             ],
+            // Where the bell listens for new notices (Reverb), or null where Reverb isn't set up: the poll alone.
+            'realtime' => $request->user() && config('broadcasting.default') === 'reverb' ? [
+                'key' => config('broadcasting.connections.reverb.key'),
+                'port' => config('luna.reverb_public_port'),
+            ] : null,
             // The bell and the dock dots. A closure, so the bell's poll can reload just this.
             'notifications' => fn () => $request->user() ? $this->notifications($request->user()) : null,
             // Home has its own moonling card; everywhere else it peeks from the corner.

@@ -54,4 +54,7 @@ return [
         'frequency' => 'monthly',
     ],
 
+    // The port browsers reach Reverb on (compose.yml publishes it); the host is whatever Luna was opened on.
+    'reverb_public_port' => (int) env('REVERB_PUBLIC_PORT', 8002),
+
 ];

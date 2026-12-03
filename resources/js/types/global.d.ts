@@ -1,4 +1,5 @@
 import type { Notifications } from '@/lib/notifications';
+import type { Realtime } from '@/lib/realtime';
 import type { Auth } from '@/types/auth';
 
 declare module 'react' {
@@ -14,6 +15,8 @@ declare module '@inertiajs/core' {
             auth: Auth;
             /** Null for guests (components/notification-bell.tsx). */
             notifications: Notifications | null;
+            /** Where the bell listens for new notices (lib/realtime.ts); null without Reverb. */
+            realtime: Realtime | null;
             [key: string]: unknown;
         };
     }

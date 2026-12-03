@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\Role;
+use App\Events\NoticesChanged;
 use App\Models\Payslip;
 use App\Models\User;
 use App\Notifications\LunaNotice;
@@ -25,6 +26,7 @@ final class Notify
             return;
         }
         $to->notify($notice);
+        self::ping([$to->id]);
     }
 
     public static function hr(?User $actor, LunaNotice $notice): void
@@ -113,6 +115,18 @@ final class Notify
         $people = $to->when($actor, fn ($q) => $q->whereKeyNot($actor->id))->get();
         if ($people->isNotEmpty()) {
             Notification::send($people, $notice);
+            self::ping($people->modelKeys());
         }
+    }
+
+    /**
+     * Ring these people's bells now (Reverb). The notice is already saved, so if Reverb is down this only reports:
+     * the bell's poll still finds it.
+     *
+     * @param  list<int>  $userIds
+     */
+    private static function ping(array $userIds): void
+    {
+        rescue(fn () => event(new NoticesChanged($userIds)));
     }
 }

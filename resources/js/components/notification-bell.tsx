@@ -20,6 +20,7 @@ import {
 import { badgeLabel, freshSince } from '@/lib/notifications';
 import type { Notifications } from '@/lib/notifications';
 import { ringBell } from '@/lib/ocs';
+import { listenForNotices } from '@/lib/realtime';
 import { open, readAll } from '@/routes/notifications';
 
 const ICONS: Record<string, LucideIcon> = {
@@ -46,7 +47,21 @@ export function NotificationBell() {
     const trigger = useRef<HTMLButtonElement>(null);
     const seen = useRef<Set<string> | null>(null);
 
+    const { realtime, auth } = usePage().props;
+    const userId = auth.user?.id;
+
+    // The poll is the fallback (Reverb down or not set up); Reverb rings the bell the moment a notice is saved.
     usePoll(POLL_MS, { only: ['notifications'] });
+
+    useEffect(() => {
+        if (!realtime || !userId) {
+            return;
+        }
+
+        return listenForNotices(userId, realtime, () =>
+            router.reload({ only: ['notifications'] }),
+        );
+    }, [realtime, userId]);
 
     useEffect(() => {
         if (!notifications) {
