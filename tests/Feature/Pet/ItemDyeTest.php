@@ -100,8 +100,11 @@ class ItemDyeTest extends TestCase
         $moon = Moonlings::active($this->ana);
         $this->assertSame([], $moon->fresh()->dyes);
 
-        // The last two: 000031 (drop users.pet_name) and this one, 000030.
-        $this->artisan('migrate:rollback', ['--step' => 2])->assertSuccessful();
+        // 000031 (drop users.pet_name), then this one, 000030.
+        $this->artisan('migrate:rollback', ['--path' => [
+            'database/migrations/2026_11_26_000031_drop_pet_name_from_users_table.php',
+            'database/migrations/2026_11_26_000030_add_dyes_to_moonlings_table.php',
+        ]])->assertSuccessful();
         $this->assertFalse(Schema::hasColumn('moonlings', 'dyes'));
         $this->assertTrue(Schema::hasColumn('moonlings', 'wear'));
 

@@ -4,6 +4,8 @@ import { useState } from 'react';
 import ItemController from '@/actions/App/Http/Controllers/ItemController';
 import ItemTimeController from '@/actions/App/Http/Controllers/ItemTimeController';
 import InputError from '@/components/input-error';
+import type { Attachment } from '@/components/item-attachments';
+import { ItemAttachments } from '@/components/item-attachments';
 import type {
     Channel,
     ItemRow,
@@ -51,6 +53,7 @@ type Props = {
         can_edit: boolean;
     };
     times: Entry[];
+    attachments: Attachment[];
     running: Running;
     channels: Channel[];
     today: string;
@@ -68,6 +71,7 @@ const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 export default function ItemShow({
     item,
     times,
+    attachments,
     running,
     today,
     channels,
@@ -174,14 +178,16 @@ export default function ItemShow({
             <div className="ocs-grid mb-8 lg:grid-cols-2">
                 <LogTime id={item.id} today={today} />
                 {item.notes && (
-                    <section className="ocs-card">
+                    <section className="ocs-card min-w-0">
                         <p className="ocs-eyebrow">Notes</p>
-                        <p className="text-sm whitespace-pre-line">
+                        <p className="text-sm wrap-break-word whitespace-pre-line">
                             {item.notes}
                         </p>
                     </section>
                 )}
             </div>
+
+            <ItemAttachments itemId={item.id} attachments={attachments} />
 
             <section className="mb-6">
                 <h3 className="ocs-eyebrow mb-3">Time entries</h3>

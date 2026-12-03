@@ -57,6 +57,12 @@ class Item extends Model
         return $this->belongsTo(CompanyChannel::class);
     }
 
+    /** @return HasMany<ItemAttachment, $this> */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(ItemAttachment::class);
+    }
+
     /** @return HasMany<ItemTime, $this> */
     public function times(): HasMany
     {

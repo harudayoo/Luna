@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ItemAttachmentController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\ItemTimeController;
 use Illuminate\Support\Facades\Route;
@@ -19,4 +20,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('items/{item}', [ItemController::class, 'destroy'])->name('items.destroy');
     Route::post('items/{item}/start', [ItemTimeController::class, 'start'])->name('items.start');
     Route::post('items/{item}/times', [ItemTimeController::class, 'store'])->name('items.times.store');
+    Route::post('items/{item}/attachments', [ItemAttachmentController::class, 'store'])->name('items.attachments.store');
+    Route::get('items/attachments/{attachment}', [ItemAttachmentController::class, 'show'])->name('items.attachments.show');
+    Route::delete('items/attachments/{attachment}', [ItemAttachmentController::class, 'destroy'])->name('items.attachments.destroy');
 });

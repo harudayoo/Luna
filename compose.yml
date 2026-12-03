@@ -15,6 +15,9 @@ services:
             PHP_OPCACHE_ENABLE: '1'
         ports:
             - '${LUNA_PORT:-8001}:8080'
+        # Uploaded files (item attachments): kept across rebuilds, like the database.
+        volumes:
+            - app-storage:/var/www/html/storage/app
         depends_on:
             db:
                 condition: service_healthy
@@ -45,6 +48,7 @@ services:
 
 volumes:
     db-data:
+    app-storage:
 
 networks:
     proxy:

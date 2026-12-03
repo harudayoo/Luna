@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\CompanyChannel;
 use App\Models\Item;
+use App\Models\ItemAttachment;
 use App\Models\ItemTime;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -60,7 +62,7 @@ class ItemController extends Controller
         $user = $request->user();
         abort_unless($item->visibleTo($user), 403);
         ItemTime::closeOverdue($user);
-        $item->load(['user:id,name', 'times.user:id,name', 'channel.company']);
+        $item->load(['user:id,name', 'times.user:id,name', 'channel.company', 'attachments.user:id,name']);
 
         return Inertia::render('items/show', [
             'item' => self::row($item, $user) + [
@@ -76,6 +78,15 @@ class ItemController extends Controller
                 'ended_at' => $t->ended_at?->toIso8601String(),
                 'minutes' => $t->minutes(),
                 'countdown' => $t->target_minutes !== null,
+            ]),
+            'attachments' => $item->attachments->map(fn (ItemAttachment $a) => [
+                'id' => $a->id,
+                'type' => $a->type(),
+                'name' => $a->name,
+                'url' => $a->kind === 'link' ? $a->url : route('items.attachments.show', $a),
+                'size' => $a->size,
+                'who' => $a->user->name,
+                'can_remove' => $a->removableBy($user),
             ]),
             'statuses' => Item::STATUSES,
             'running' => self::running($user),
@@ -106,6 +117,7 @@ class ItemController extends Controller
     {
         abort_unless($item->editableBy($request->user()), 403);
         $item->delete();
+        Storage::disk('local')->deleteDirectory("items/{$item->id}");
         Inertia::flash('toast', ['type' => 'success', 'message' => "\"{$item->title}\" deleted."]);
 
         return to_route('items.index');
