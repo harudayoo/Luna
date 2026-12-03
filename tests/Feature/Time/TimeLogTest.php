@@ -116,6 +116,6 @@ class TimeLogTest extends TestCase
                 ->where('today.next', 'lunch_start')
                 ->has('wip', 4)
                 ->where('wip.0.key', 'attendance')
-                ->where('wip.0.url', 'https://wip.quicksilversystems.com/servers/1d2a17e2-6f7d-48b3-8b00-de9e39fd23b1/channels/a0b29c6f-4200-4817-9e2d-23b29f893cd2'));
+                ->where('wip.0.url', 'https://wip.quicksilversystems.com/organizations/lgorg_83ac35140eed1c2e90645abe0b6fdc/servers/1d2a17e2-6f7d-48b3-8b00-de9e39fd23b1/channels/a0b29c6f-4200-4817-9e2d-23b29f893cd2'));
     }
 }

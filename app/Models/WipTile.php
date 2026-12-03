@@ -30,6 +30,22 @@ class WipTile extends Model
 
     protected $fillable = ['kind', 'tag', 'name', 'about', 'url'];
 
+    /**
+     * The office's tiles (config luna.wip), each with the name, description and link an admin saved from Home in
+     * their place. A cleared description is saved as '' (null would fall back to config) and comes back as null.
+     *
+     * @return list<array{key: string, name: string, server: string, about: string|null, url: string}>
+     */
+    public static function office(): array
+    {
+        return array_map(fn (array $c) => [
+            ...$c,
+            'name' => Setting::get("wip.{$c['key']}.name", $c['name']),
+            'about' => Setting::get("wip.{$c['key']}.about", $c['about']) ?: null,
+            'url' => Setting::get("wip.{$c['key']}.url", $c['url']),
+        ], config('luna.wip'));
+    }
+
     /** @return array{id: int, kind: string, tag: string, name: string, about: string|null, url: string} */
     public function toTile(): array
     {

@@ -192,7 +192,7 @@ class LeaveTest extends TestCase
             ->get(route('leave.index'))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->where('wip_attendance', 'https://wip.quicksilversystems.com/servers/1d2a17e2-6f7d-48b3-8b00-de9e39fd23b1/channels/a0b29c6f-4200-4817-9e2d-23b29f893cd2'));
+                ->where('wip_attendance', 'https://wip.quicksilversystems.com/organizations/lgorg_83ac35140eed1c2e90645abe0b6fdc/servers/1d2a17e2-6f7d-48b3-8b00-de9e39fd23b1/channels/a0b29c6f-4200-4817-9e2d-23b29f893cd2'));
     }
 
     public function test_the_dashboard_shows_the_balance()

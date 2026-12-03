@@ -52,7 +52,7 @@ class DashboardController extends Controller
                 : Leave::query()->where('date', $today->toDateString())->distinct()->count('user_id'),
             // Time (the headline card) and the WIP channels: WIP is the office's main channel.
             'today' => TimeController::today($user),
-            'wip' => config('luna.wip'),
+            'wip' => WipTile::office(),
             // The channels, then the links, this person pinned under the office's tiles.
             'my_wip' => $user->wipTiles()->where('kind', 'wip')->get()->map(fn (WipTile $t) => $t->toTile()),
             'my_links' => $user->wipTiles()->where('kind', 'link')->get()->map(fn (WipTile $t) => $t->toTile()),

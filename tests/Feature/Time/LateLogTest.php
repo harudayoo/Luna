@@ -129,6 +129,6 @@ class LateLogTest extends TestCase
                 ->where('period.minutes', 77)
                 // 77 min at 60,000 x 12 / 2080 = 346.1538 an hour, rounded once: 444.23.
                 ->where('period.pesos', 444.23)
-                ->where('wip_attendance', 'https://wip.quicksilversystems.com/servers/1d2a17e2-6f7d-48b3-8b00-de9e39fd23b1/channels/a0b29c6f-4200-4817-9e2d-23b29f893cd2'));
+                ->where('wip_attendance', 'https://wip.quicksilversystems.com/organizations/lgorg_83ac35140eed1c2e90645abe0b6fdc/servers/1d2a17e2-6f7d-48b3-8b00-de9e39fd23b1/channels/a0b29c6f-4200-4817-9e2d-23b29f893cd2'));
     }
 }

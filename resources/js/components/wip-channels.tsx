@@ -1,4 +1,19 @@
+import { useForm, usePage } from '@inertiajs/react';
 import { ArrowUpRight, Hash, Megaphone, Pencil, Plus } from 'lucide-react';
+import { useState } from 'react';
+import WipTileController from '@/actions/App/Http/Controllers/WipTileController';
+import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
 import type { WipTile } from '@/components/wip-tile-dialog';
 import { WipTileDialog } from '@/components/wip-tile-dialog';
 import { ocsRef } from '@/lib/ocs';
@@ -7,7 +22,7 @@ export type WipChannel = {
     key: string;
     name: string;
     server: string;
-    about: string;
+    about: string | null;
     url: string;
 };
 
@@ -34,6 +49,8 @@ export function WipChannels({
     /** Tiles of each kind one person can pin. */
     max?: number;
 }) {
+    const { auth } = usePage().props;
+
     return (
         <section aria-labelledby="wip-title" className="mb-8">
             <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -64,14 +81,16 @@ export function WipChannels({
             </p>
             <ul className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
                 {channels.map((c) => (
-                    <li key={c.key}>
+                    <li key={c.key} className="relative">
                         <ChannelLink
                             tag={c.server}
                             name={c.name}
                             about={c.about}
                             url={c.url}
                             highlight={c.key === 'attendance'}
+                            editable={auth.can.admin}
                         />
+                        {auth.can.admin && <OfficeLinkDialog channel={c} />}
                     </li>
                 ))}
             </ul>
@@ -163,6 +182,118 @@ function PinnedRow({
                 )}
             </ul>
         </>
+    );
+}
+
+/** Admin only: change an office tile's name, description and WIP link, for everyone, without a code change. */
+function OfficeLinkDialog({ channel }: { channel: WipChannel }) {
+    const [open, setOpen] = useState(false);
+    const current = () => ({
+        name: channel.name,
+        about: channel.about ?? '',
+        url: channel.url,
+    });
+    const form = useForm(current());
+    const id = (f: string) => `office-wip-${channel.key}-${f}`;
+
+    const submit = (e: React.FormEvent) => {
+        e.preventDefault();
+        form.submit(WipTileController.office(channel.key), {
+            preserveScroll: true,
+            onSuccess: () => setOpen(false),
+        });
+    };
+
+    return (
+        <Dialog
+            open={open}
+            onOpenChange={(o) => {
+                setOpen(o);
+                if (o) {
+                    form.setData(current());
+                }
+
+                form.clearErrors();
+            }}
+        >
+            <DialogTrigger asChild>
+                <button
+                    type="button"
+                    aria-label={`Edit the office's #${channel.name}`}
+                    className={`absolute top-1 right-1 z-10 grid size-10 place-items-center hover:text-ink focus-visible:shadow-lift focus-visible:outline-none ${
+                        channel.key === 'attendance'
+                            ? 'text-on-accent'
+                            : 'text-muted'
+                    }`}
+                >
+                    <Pencil aria-hidden className="size-4" />
+                </button>
+            </DialogTrigger>
+            <DialogContent className="max-h-[90dvh] overflow-y-auto">
+                <DialogTitle>
+                    Edit {channel.server} #{channel.name}
+                </DialogTitle>
+                <DialogDescription>
+                    Everyone sees this tile on Home.
+                    {channel.key === 'attendance' &&
+                        ' Luna also sends people to its link after they log a leave or late.'}
+                </DialogDescription>
+                <form onSubmit={submit} className="grid gap-4">
+                    <div className="grid gap-2">
+                        <Label htmlFor={id('name')}>Channel name</Label>
+                        <Input
+                            id={id('name')}
+                            required
+                            maxLength={40}
+                            autoComplete="off"
+                            className="font-mono"
+                            value={form.data.name}
+                            onChange={(e) =>
+                                form.setData('name', e.target.value)
+                            }
+                        />
+                        <InputError message={form.errors.name} />
+                    </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor={id('about')}>
+                            What it&rsquo;s for (optional)
+                        </Label>
+                        <Input
+                            id={id('about')}
+                            maxLength={80}
+                            autoComplete="off"
+                            value={form.data.about}
+                            onChange={(e) =>
+                                form.setData('about', e.target.value)
+                            }
+                        />
+                        <InputError message={form.errors.about} />
+                    </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor={id('url')}>WIP link</Label>
+                        <Input
+                            id={id('url')}
+                            type="url"
+                            inputMode="url"
+                            required
+                            autoComplete="off"
+                            placeholder="https://wip.quicksilversystems.com/…"
+                            value={form.data.url}
+                            onChange={(e) => form.setData('url', e.target.value)}
+                        />
+                        <p className="text-sm text-muted">
+                            In WIP, open the channel and copy the address from
+                            the browser.
+                        </p>
+                        <InputError message={form.errors.url} />
+                    </div>
+                    <Button type="submit" disabled={form.processing}>
+                        {form.processing && <Spinner />}
+                        Save
+                    </Button>
+                </form>
+            </DialogContent>
+        </Dialog>
     );
 }
 

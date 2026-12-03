@@ -19,6 +19,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('wip-tiles', [WipTileController::class, 'store'])->name('wip-tiles.store');
     Route::put('wip-tiles/{tile}', [WipTileController::class, 'update'])->name('wip-tiles.update');
     Route::delete('wip-tiles/{tile}', [WipTileController::class, 'destroy'])->name('wip-tiles.destroy');
+    // The office's own tiles: only admin changes their links.
+    Route::put('wip-channels/{key}', [WipTileController::class, 'office'])->middleware('can:admin')->name('wip-channels.update');
 
     // Your pet on Home (spec 2026-11-25-luna-pet-social).
     Route::patch('pet', [PetController::class, 'update'])->name('pet.update');

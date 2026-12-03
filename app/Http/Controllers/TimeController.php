@@ -6,6 +6,7 @@ use App\Http\Requests\StoreLateRequest;
 use App\Models\LateLog;
 use App\Models\TimeLog;
 use App\Models\User;
+use App\Models\WipTile;
 use App\Notifications\LunaNotice;
 use App\Services\Notify;
 use App\Services\Payroll\PaySchedule;
@@ -144,7 +145,7 @@ class TimeController extends Controller
 
     public static function wipAttendance(): string
     {
-        return collect(config('luna.wip'))->firstWhere('key', 'attendance')['url'];
+        return collect(WipTile::office())->firstWhere('key', 'attendance')['url'];
     }
 
     private static function label(string $time): string
