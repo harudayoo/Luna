@@ -6,6 +6,7 @@ import {
     List,
     Play,
     Plus,
+    Search,
     Square,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -29,12 +30,28 @@ import {
     useFreshItems,
 } from '@/components/item-parts';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { index as itemsIndex, show as itemShow } from '@/routes/items';
+
+/** The vault's orders (ItemController::SORTS); recent is the default. */
+const SORTS = [
+    ['recent', 'Updated'],
+    ['newest', 'Newest'],
+    ['oldest', 'Oldest'],
+    ['title', 'Name A–Z'],
+    ['code', 'Number'],
+] as const;
+type Sort = (typeof SORTS)[number][0];
 
 type Props = {
     items: ItemRow[];
     counts: Record<Status, number>;
-    filters: { scope: Scope | null; status: Status | null };
+    filters: {
+        scope: Scope | null;
+        status: Status | null;
+        q: string | null;
+        sort: Sort | null;
+    };
     pages: Pages;
     running: Running;
     channels: Channel[];
@@ -92,6 +109,19 @@ export default function Items({
             { preserveScroll: true, preserveState: true, replace: true },
         );
     const total = Object.values(counts).reduce((a, b) => a + b, 0);
+
+    // The search runs once typing pauses, back on page 1.
+    const [term, setTerm] = useState(filters.q ?? '');
+    useEffect(() => {
+        if (term.trim() === (filters.q ?? '')) {
+            return;
+        }
+        const t = window.setTimeout(() => go({ q: term.trim() || null }), 300);
+
+        return () => window.clearTimeout(t);
+        // go follows the filters, which this only changes once the timer fires.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [term]);
 
     return (
         <>
@@ -168,6 +198,43 @@ export default function Items({
                 </div>
             </div>
 
+            <div className="mb-3 flex gap-2">
+                <div className="relative min-w-0 flex-1">
+                    <Search
+                        aria-hidden
+                        className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
+                    />
+                    <Input
+                        type="search"
+                        value={term}
+                        onChange={(e) => setTerm(e.target.value)}
+                        placeholder="Number or name"
+                        aria-label="Search items by number or name"
+                        maxLength={100}
+                        className="h-11 pl-9"
+                    />
+                </div>
+                <select
+                    value={filters.sort ?? 'recent'}
+                    onChange={(e) =>
+                        go({
+                            sort:
+                                e.target.value === 'recent'
+                                    ? null
+                                    : (e.target.value as Sort),
+                        })
+                    }
+                    aria-label="Sort items"
+                    className="h-11 w-32 shrink-0 rounded-sm bg-surface-hover px-3 text-base text-ink outline-none focus-visible:bg-surface focus-visible:shadow-lift sm:w-44 md:text-sm"
+                >
+                    {SORTS.map(([key, label]) => (
+                        <option key={key} value={key}>
+                            {label}
+                        </option>
+                    ))}
+                </select>
+            </div>
+
             <nav
                 aria-label="Status"
                 className="mb-4 flex [scrollbar-width:none] gap-2 overflow-x-auto pb-1 [&::-webkit-scrollbar]:hidden"
@@ -190,7 +257,7 @@ export default function Items({
                 ))}
             </nav>
 
-            {total === 0 ? (
+            {total === 0 && !filters.q ? (
                 <p className="bg-surface p-4 text-sm text-muted">
                     No items yet. Add one with New item.
                 </p>
@@ -198,7 +265,9 @@ export default function Items({
                 <Board items={items} only={filters.status} running={running} />
             ) : items.length === 0 ? (
                 <p className="bg-surface p-4 text-sm text-muted">
-                    Nothing here with this status.
+                    {filters.q
+                        ? `Nothing matches “${filters.q}”.`
+                        : 'Nothing here with this status.'}
                 </p>
             ) : (
                 <ul className="grid grid-cols-1 gap-2">

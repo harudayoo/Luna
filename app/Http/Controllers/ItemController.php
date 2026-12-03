@@ -7,6 +7,7 @@ use App\Models\Item;
 use App\Models\ItemAttachment;
 use App\Models\ItemTime;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -23,20 +24,27 @@ class ItemController extends Controller
     /** Items on one page of the vault (list or board). */
     private const PER_PAGE = 20;
 
+    /** The vault's orders; recent is the default. */
+    private const SORTS = ['recent', 'newest', 'oldest', 'title', 'code'];
+
     public function index(Request $request): Response
     {
         $filters = $request->validate([
             'scope' => ['nullable', Rule::in(array_keys(Item::SCOPES))],
             'status' => ['nullable', Rule::in(array_keys(Item::STATUSES))],
+            'q' => ['nullable', 'string', 'max:100'],
+            'sort' => ['nullable', Rule::in(self::SORTS)],
         ]);
         /** @var User $user */
         $user = $request->user();
         ItemTime::closeOverdue($user);
 
-        $visible = Item::query()->visibleTo($user)->when($filters['scope'] ?? null, fn ($q, $s) => $q->where('scope', $s));
+        // The search narrows the status counts too: an item number or a name, anywhere in it.
+        $visible = Item::query()->visibleTo($user)->when($filters['scope'] ?? null, fn ($q, $s) => $q->where('scope', $s))
+            ->when($filters['q'] ?? null, fn ($q, $term) => $q->where(fn ($w) => $w->where('code', 'like', "%{$term}%")->orWhere('title', 'like', "%{$term}%")));
         $counts = (clone $visible)->toBase()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
-        $page = $visible->when($filters['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
-            ->with(['user:id,name', 'times', 'channel.company'])->latest('updated_at')->latest('id')
+        $page = self::sorted($visible->when($filters['status'] ?? null, fn ($q, $s) => $q->where('status', $s)), $filters['sort'] ?? 'recent')
+            ->with(['user:id,name', 'times', 'channel.company'])
             ->paginate(self::PER_PAGE)->withQueryString();
 
         return Inertia::render('items/index', [
@@ -49,7 +57,12 @@ class ItemController extends Controller
                 'total' => $page->total(),
             ],
             'counts' => collect(Item::STATUSES)->map(fn ($_, $k) => (int) ($counts[$k] ?? 0)),
-            'filters' => ['scope' => $filters['scope'] ?? null, 'status' => $filters['status'] ?? null],
+            'filters' => [
+                'scope' => $filters['scope'] ?? null,
+                'status' => $filters['status'] ?? null,
+                'q' => $filters['q'] ?? null,
+                'sort' => $filters['sort'] ?? null,
+            ],
             'statuses' => Item::STATUSES,
             'running' => self::running($user),
             'channels' => self::channels(),
@@ -155,6 +168,24 @@ class ItemController extends Controller
     }
 
     /** One item as a list row: finished time only (a running clock shows on its own). */
+    /**
+     * The vault in the chosen order, id last so pages never overlap. Item numbers sort as numbers (shorter first),
+     * items without one last.
+     *
+     * @param  Builder<Item>  $query
+     * @return Builder<Item>
+     */
+    private static function sorted(Builder $query, string $sort): Builder
+    {
+        return match ($sort) {
+            'newest' => $query->latest('created_at')->latest('id'),
+            'oldest' => $query->oldest('created_at')->oldest('id'),
+            'title' => $query->orderByRaw('lower(title)')->oldest('id'),
+            'code' => $query->orderByRaw('code is null')->orderByRaw('length(code)')->orderBy('code')->oldest('id'),
+            default => $query->latest('updated_at')->latest('id'),
+        };
+    }
+
     private static function row(Item $item, User $user): array
     {
         return [

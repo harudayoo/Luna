@@ -121,4 +121,57 @@ class ItemTest extends TestCase
         $this->actingAs(User::factory()->hr()->create())->delete(route('items.destroy', $item))->assertRedirect();
         $this->assertDatabaseCount('items', 0);
     }
+
+    public function test_the_vault_searches_item_numbers_and_names()
+    {
+        $this->ana->items()->create(['scope' => 'personal', 'code' => '8371', 'title' => 'Schedules divider', 'status' => 'queue']);
+        $this->item($this->ana, 'personal', 'Quote 837 addendum', 'done');
+        $this->ana->items()->create(['scope' => 'personal', 'code' => '9000', 'title' => 'Payroll export', 'status' => 'queue']);
+
+        $this->actingAs($this->ana)->get(route('items.index', ['q' => '837']))
+            ->assertInertia(fn ($page) => $page
+                ->has('items', 2)
+                ->where('filters.q', '837')
+                ->where('counts.queue', 1)
+                ->where('counts.done', 1));
+
+        $this->actingAs($this->ana)->get(route('items.index', ['q' => 'payroll']))
+            ->assertInertia(fn ($page) => $page->has('items', 1)->where('items.0.code', '9000'));
+    }
+
+    public function test_the_vault_sorts_by_update_creation_title_or_number()
+    {
+        $b = $this->ana->items()->create(['scope' => 'personal', 'code' => '900', 'title' => 'Bravo', 'status' => 'queue']);
+        $this->travel(1)->minutes();
+        $c = $this->ana->items()->create(['scope' => 'personal', 'code' => '8371', 'title' => 'Charlie', 'status' => 'queue']);
+        $this->travel(1)->minutes();
+        $a = $this->item($this->ana, 'personal', 'alpha');
+        $this->travel(1)->minutes();
+        $b->update(['notes' => 'touched']);
+
+        $titles = fn (?string $sort) => collect($this->actingAs($this->ana)
+            ->get(route('items.index', array_filter(['sort' => $sort])))
+            ->viewData('page')['props']['items'])->pluck('title')->all();
+
+        $this->assertSame(['Bravo', 'alpha', 'Charlie'], $titles(null));
+        $this->assertSame(['Bravo', 'alpha', 'Charlie'], $titles('recent'));
+        $this->assertSame(['alpha', 'Charlie', 'Bravo'], $titles('newest'));
+        $this->assertSame(['Bravo', 'Charlie', 'alpha'], $titles('oldest'));
+        $this->assertSame(['alpha', 'Bravo', 'Charlie'], $titles('title'));
+        $this->assertSame(['Bravo', 'Charlie', 'alpha'], $titles('code'));
+
+        $this->actingAs($this->ana)->get(route('items.index', ['sort' => 'random']))->assertSessionHasErrors('sort');
+    }
+
+    public function test_paging_keeps_the_search_and_sort()
+    {
+        foreach (range(1, 22) as $n) {
+            $this->item($this->ana, 'personal', "Report {$n}");
+        }
+
+        $this->actingAs($this->ana)->get(route('items.index', ['q' => 'report', 'sort' => 'title', 'page' => 2]))
+            ->assertInertia(fn ($page) => $page
+                ->has('items', 2)
+                ->where('filters', ['scope' => null, 'status' => null, 'q' => 'report', 'sort' => 'title']));
+    }
 }
