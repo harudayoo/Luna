@@ -1,5 +1,13 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Columns3, List, Play, Plus, Square } from 'lucide-react';
+import {
+    ChevronLeft,
+    ChevronRight,
+    Columns3,
+    List,
+    Play,
+    Plus,
+    Square,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import ItemTimeController from '@/actions/App/Http/Controllers/ItemTimeController';
 import type {
@@ -27,8 +35,17 @@ type Props = {
     items: ItemRow[];
     counts: Record<Status, number>;
     filters: { scope: Scope | null; status: Status | null };
+    pages: Pages;
     running: Running;
     channels: Channel[];
+};
+
+type Pages = {
+    current: number;
+    last: number;
+    from: number;
+    to: number;
+    total: number;
 };
 
 type View = 'list' | 'board';
@@ -49,6 +66,7 @@ export default function Items({
     items,
     counts,
     filters,
+    pages,
     running,
     channels,
 }: Props) {
@@ -195,7 +213,73 @@ export default function Items({
                     ))}
                 </ul>
             )}
+
+            {pages.last > 1 && <Pager pages={pages} filters={filters} />}
         </>
+    );
+}
+
+/**
+ * Previous / Next through the vault, 20 items a page (the list and the board alike). Changing the scope or
+ * status starts again from page 1.
+ */
+function Pager({
+    pages,
+    filters,
+}: {
+    pages: Pages;
+    filters: Props['filters'];
+}) {
+    const href = (page: number) =>
+        itemsIndex.url({
+            query: {
+                ...Object.fromEntries(
+                    Object.entries(filters).filter(([, v]) => v),
+                ),
+                ...(page > 1 ? { page } : {}),
+            },
+        });
+    const step =
+        'flex min-h-11 items-center gap-1 bg-surface px-3 text-sm font-semibold text-ink hover:bg-surface-hover';
+
+    return (
+        <nav
+            aria-label="Pages"
+            className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-2"
+        >
+            {pages.current > 1 ? (
+                <Link
+                    href={href(pages.current - 1)}
+                    className={`${step} justify-self-start`}
+                >
+                    <ChevronLeft aria-hidden className="size-4" />
+                    Previous
+                </Link>
+            ) : (
+                <span />
+            )}
+            <p className="text-center text-sm text-muted">
+                <span className="font-mono">
+                    {pages.from}–{pages.to}
+                </span>{' '}
+                of <span className="font-mono">{pages.total}</span>
+                <span className="sr-only">
+                    {' '}
+                    (page {pages.current} of {pages.last})
+                </span>
+            </p>
+            {pages.current < pages.last ? (
+                <Link
+                    href={href(pages.current + 1)}
+                    className={`${step} justify-self-end`}
+                >
+                    Next
+                    <ChevronRight aria-hidden className="size-4" />
+                </Link>
+            ) : (
+                <span />
+            )}
+        </nav>
     );
 }
 

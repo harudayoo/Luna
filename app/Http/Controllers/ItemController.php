@@ -20,6 +20,9 @@ use Inertia\Response;
  */
 class ItemController extends Controller
 {
+    /** Items on one page of the vault (list or board). */
+    private const PER_PAGE = 20;
+
     public function index(Request $request): Response
     {
         $filters = $request->validate([
@@ -32,11 +35,19 @@ class ItemController extends Controller
 
         $visible = Item::query()->visibleTo($user)->when($filters['scope'] ?? null, fn ($q, $s) => $q->where('scope', $s));
         $counts = (clone $visible)->toBase()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
+        $page = $visible->when($filters['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
+            ->with(['user:id,name', 'times', 'channel.company'])->latest('updated_at')->latest('id')
+            ->paginate(self::PER_PAGE)->withQueryString();
 
         return Inertia::render('items/index', [
-            'items' => $visible->when($filters['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
-                ->with(['user:id,name', 'times', 'channel.company'])->latest('updated_at')->get()
-                ->map(fn (Item $i) => self::row($i, $user)),
+            'items' => collect($page->items())->map(fn (Item $i) => self::row($i, $user)),
+            'pages' => [
+                'current' => $page->currentPage(),
+                'last' => $page->lastPage(),
+                'from' => $page->firstItem() ?? 0,
+                'to' => $page->lastItem() ?? 0,
+                'total' => $page->total(),
+            ],
             'counts' => collect(Item::STATUSES)->map(fn ($_, $k) => (int) ($counts[$k] ?? 0)),
             'filters' => ['scope' => $filters['scope'] ?? null, 'status' => $filters['status'] ?? null],
             'statuses' => Item::STATUSES,

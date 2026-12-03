@@ -66,6 +66,33 @@ class ItemTest extends TestCase
             ->assertInertia(fn ($page) => $page->has('items', 1)->where('items.0.title', 'Ben shared'));
     }
 
+    public function test_the_vault_comes_twenty_items_a_page()
+    {
+        foreach (range(1, 25) as $n) {
+            $this->item($this->ana, 'personal', "Item {$n}", $n <= 3 ? 'done' : 'queue');
+            $this->travel(1)->minutes();
+        }
+
+        $this->actingAs($this->ana)->get(route('items.index'))
+            ->assertInertia(fn ($page) => $page
+                ->has('items', 20)
+                ->where('items.0.title', 'Item 25')
+                ->where('pages', ['current' => 1, 'last' => 2, 'from' => 1, 'to' => 20, 'total' => 25])
+                ->where('counts.queue', 22)
+                ->where('counts.done', 3));
+
+        $this->actingAs($this->ana)->get(route('items.index', ['page' => 2]))
+            ->assertInertia(fn ($page) => $page
+                ->has('items', 5)
+                ->where('items.4.title', 'Item 1')
+                ->where('pages', ['current' => 2, 'last' => 2, 'from' => 21, 'to' => 25, 'total' => 25]));
+
+        $this->actingAs($this->ana)->get(route('items.index', ['status' => 'done']))
+            ->assertInertia(fn ($page) => $page
+                ->has('items', 3)
+                ->where('pages', ['current' => 1, 'last' => 1, 'from' => 1, 'to' => 3, 'total' => 3]));
+    }
+
     public function test_a_personal_item_is_closed_to_everyone_else()
     {
         $item = $this->item($this->ben, 'personal');
