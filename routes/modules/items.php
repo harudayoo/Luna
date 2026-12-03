@@ -10,6 +10,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('items', [ItemController::class, 'index'])->name('items.index');
     Route::post('items', [ItemController::class, 'store'])->name('items.store');
     Route::post('items/stop', [ItemTimeController::class, 'stop'])->name('items.stop');
+    Route::post('items/pause', [ItemTimeController::class, 'pause'])->name('items.pause');
+    Route::post('items/resume', [ItemTimeController::class, 'resume'])->name('items.resume');
     Route::delete('items/times/{time}', [ItemTimeController::class, 'destroy'])->name('items.times.destroy');
     Route::get('items/{item}', [ItemController::class, 'show'])->name('items.show');
     Route::put('items/{item}', [ItemController::class, 'update'])->name('items.update');

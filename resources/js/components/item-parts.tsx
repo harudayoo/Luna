@@ -4,6 +4,7 @@ import {
     Copy,
     ExternalLink,
     Hourglass,
+    Pause,
     Play,
     Square,
     Timer,
@@ -51,6 +52,8 @@ export type Running = {
     code: string | null;
     started_at: string;
     target_minutes: number | null;
+    paused_at: string | null;
+    paused_seconds: number;
 } | null;
 
 /** The legend (Item::STATUSES), each with its token colour. */
@@ -240,27 +243,35 @@ export const clockOf = (sec: number) => {
     return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 };
 
-/** Seconds since `iso`, ticking each second. */
-function useElapsed(iso: string) {
-    const read = () => (Date.now() - new Date(iso).getTime()) / 1000;
+/** Seconds the clock has run (to its pause, if paused, and without earlier pauses), ticking each second. */
+function useElapsed({
+    started_at,
+    paused_at,
+    paused_seconds,
+}: NonNullable<Running>) {
+    const read = () =>
+        ((paused_at ? new Date(paused_at).getTime() : Date.now()) -
+            new Date(started_at).getTime()) /
+            1000 -
+        paused_seconds;
     const [sec, setSec] = useState(read);
 
     useEffect(() => {
+        setSec(read());
         const t = window.setInterval(() => setSec(read()), 1000);
 
         return () => window.clearInterval(t);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [iso]);
+    }, [started_at, paused_at, paused_seconds]);
 
     return sec;
 }
 
+const post = (url: string, opts: { onFinish?: () => void } = {}) =>
+    router.post(url, {}, { preserveScroll: true, ...opts });
+
 const stop = (opts: { onFinish?: () => void } = {}) =>
-    router.post(
-        ItemTimeController.stop.url(),
-        {},
-        { preserveScroll: true, ...opts },
-    );
+    post(ItemTimeController.stop.url(), opts);
 
 /**
  * The running clock: the stopwatch counting up, or a countdown counting down that stops itself at zero
@@ -273,7 +284,8 @@ export function RunningClock({
     running: NonNullable<Running>;
     link?: ReactNode;
 }) {
-    const sec = useElapsed(running.started_at);
+    const sec = useElapsed(running);
+    const paused = running.paused_at !== null;
     const [busy, setBusy] = useState(false);
     const sent = useRef(false);
     const target = running.target_minutes ? running.target_minutes * 60 : null;
@@ -303,8 +315,11 @@ export function RunningClock({
                     {target !== null
                         ? `Countdown · ${running.target_minutes} min`
                         : 'Stopwatch'}
+                    {paused && ' · Paused'}
                 </p>
-                <p className="font-mono text-4xl font-semibold tabular-nums">
+                <p
+                    className={`font-mono text-4xl font-semibold tabular-nums ${paused ? 'text-muted' : ''}`}
+                >
                     {clockOf(left ?? sec)}
                 </p>
                 <p className="mt-1 truncate text-sm text-muted">
@@ -314,17 +329,36 @@ export function RunningClock({
                     {link ?? running.title}
                 </p>
             </div>
-            <Button
-                variant="default"
-                className="min-h-11"
-                disabled={busy}
-                onClick={() => {
-                    setBusy(true);
-                    stop({ onFinish: () => setBusy(false) });
-                }}
-            >
-                {busy ? <Spinner /> : <Square />} Stop
-            </Button>
+            <div className="flex w-full gap-2 sm:w-auto">
+                <Button
+                    variant="secondary"
+                    className="min-h-11 flex-1 sm:flex-none"
+                    disabled={busy}
+                    onClick={() => {
+                        setBusy(true);
+                        post(
+                            paused
+                                ? ItemTimeController.resume.url()
+                                : ItemTimeController.pause.url(),
+                            { onFinish: () => setBusy(false) },
+                        );
+                    }}
+                >
+                    {paused ? <Play /> : <Pause />}{' '}
+                    {paused ? 'Resume' : 'Pause'}
+                </Button>
+                <Button
+                    variant="default"
+                    className="min-h-11 flex-1 sm:flex-none"
+                    disabled={busy}
+                    onClick={() => {
+                        setBusy(true);
+                        stop({ onFinish: () => setBusy(false) });
+                    }}
+                >
+                    {busy ? <Spinner /> : <Square />} Stop
+                </Button>
+            </div>
         </section>
     );
 }

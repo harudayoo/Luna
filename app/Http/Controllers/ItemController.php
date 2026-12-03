@@ -159,6 +159,8 @@ class ItemController extends Controller
             'code' => $t->item->code,
             'started_at' => $t->started_at->toIso8601String(),
             'target_minutes' => $t->target_minutes,
+            'paused_at' => $t->paused_at?->toIso8601String(),
+            'paused_seconds' => $t->paused_seconds,
         ] : null;
     }
 }

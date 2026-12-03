@@ -107,4 +107,63 @@ class ItemTimeTest extends TestCase
         $this->actingAs($ben)->delete(route('items.times.destroy', $time))->assertRedirect();
         $this->assertDatabaseCount('item_times', 0);
     }
+
+    public function test_a_paused_clock_leaves_out_the_paused_time()
+    {
+        $item = $this->item();
+        $this->actingAs($this->ana)->post(route('items.start', $item));
+
+        $this->travelTo('2026-11-19 02:10:00');
+        $this->actingAs($this->ana)->post(route('items.pause'))->assertSessionHasNoErrors();
+        $this->actingAs($this->ana)->get(route('items.index'))->assertOk()
+            ->assertInertia(fn ($page) => $page->whereNot('running.paused_at', null)->where('running.paused_seconds', 0));
+
+        $this->travelTo('2026-11-19 02:40:00');
+        $this->assertSame(10, ItemTime::query()->sole()->minutes());
+        $this->actingAs($this->ana)->post(route('items.resume'))->assertSessionHasNoErrors();
+        $this->actingAs($this->ana)->get(route('items.index'))->assertOk()
+            ->assertInertia(fn ($page) => $page->where('running.paused_at', null)->where('running.paused_seconds', 1800));
+
+        $this->travelTo('2026-11-19 02:45:00');
+        $this->actingAs($this->ana)->post(route('items.pause'));
+        $this->travelTo('2026-11-19 03:00:00');
+        $this->actingAs($this->ana)->post(route('items.stop'))->assertSessionHasNoErrors();
+        $this->assertSame(15, ItemTime::query()->sole()->minutes());
+        $this->assertSame('2026-11-19 02:45:00', ItemTime::query()->sole()->ended_at->utc()->toDateTimeString());
+    }
+
+    public function test_a_paused_countdown_does_not_run_out()
+    {
+        $item = $this->item();
+        $this->actingAs($this->ana)->post(route('items.start', $item), ['target_minutes' => 30]);
+        $this->travelTo('2026-11-19 02:20:00');
+        $this->actingAs($this->ana)->post(route('items.pause'));
+
+        $this->travelTo('2026-11-19 03:00:00');
+        $this->actingAs($this->ana)->get(route('items.index'))->assertOk()
+            ->assertInertia(fn ($page) => $page->whereNot('running', null));
+
+        $this->actingAs($this->ana)->post(route('items.resume'));
+        $this->travelTo('2026-11-19 03:20:00');
+        $this->actingAs($this->ana)->get(route('items.index'))->assertOk()
+            ->assertInertia(fn ($page) => $page->where('running', null));
+        $this->assertSame(30, ItemTime::query()->sole()->minutes());
+    }
+
+    public function test_pause_and_resume_need_a_running_clock_and_a_new_start_closes_a_paused_one()
+    {
+        $this->actingAs($this->ana)->post(route('items.pause'))->assertSessionHasNoErrors();
+        $this->actingAs($this->ana)->post(route('items.resume'))->assertSessionHasNoErrors();
+        $this->assertSame(0, ItemTime::query()->count());
+
+        $first = $this->item();
+        $this->actingAs($this->ana)->post(route('items.start', $first));
+        $this->travelTo('2026-11-19 02:05:00');
+        $this->actingAs($this->ana)->post(route('items.pause'));
+        $this->travelTo('2026-11-19 02:30:00');
+        $this->actingAs($this->ana)->post(route('items.start', $this->item()));
+
+        $this->assertSame(5, ItemTime::query()->where('item_id', $first->id)->sole()->minutes());
+        $this->assertSame(1, ItemTime::query()->whereNull('ended_at')->count());
+    }
 }

@@ -15,7 +15,7 @@ use Inertia\Inertia;
 
 /**
  * Time on items: start a stopwatch or a countdown (one running per person; starting another stops the first),
- * stop it, or type a start-end in office time. A record only.
+ * pause and resume it, stop it, or type a start-end in office time. A record only.
  */
 class ItemTimeController extends Controller
 {
@@ -47,6 +47,20 @@ class ItemTimeController extends Controller
             $running->refresh();
             self::logged($running, $running->target_minutes && $running->minutes() >= $running->target_minutes ? "Time's up" : 'Stopped');
         }
+
+        return back();
+    }
+
+    public function pause(Request $request): RedirectResponse
+    {
+        ItemTime::pauseRunning($request->user());
+
+        return back();
+    }
+
+    public function resume(Request $request): RedirectResponse
+    {
+        ItemTime::resumeRunning($request->user());
 
         return back();
     }
