@@ -1056,7 +1056,6 @@ function Wear({
     layer,
     wear,
     dyes,
-    palette,
     crown,
     top,
     cy,

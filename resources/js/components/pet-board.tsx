@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import PetController from '@/actions/App/Http/Controllers/PetController';
 import PetDuelController from '@/actions/App/Http/Controllers/PetDuelController';
 import InputError from '@/components/input-error';
