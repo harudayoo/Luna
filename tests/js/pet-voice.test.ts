@@ -5,7 +5,13 @@ import type { MoonlingKind } from '../../resources/js/lib/pet';
 import {
     homeCue,
     KIND_LINES,
+    KIND_RARE,
     MOODS,
+    PAGE_LINES,
+    PEEK_LINES,
+    peekLine,
+    RARE_CHANCE,
+    RARE_LINES,
     shouldSpeak,
     TRIGGERS,
     unseenEggs,
@@ -258,5 +264,83 @@ describe('collection and duel moments', () => {
         expect(unseenEggs([4, 7], [])).toEqual([4, 7]);
         expect(unseenEggs([4, 7], [4])).toEqual([7]);
         expect(unseenEggs([4], [4, 9])).toEqual([]);
+    });
+});
+
+describe('peekLine (spec 2026-12-03-luna-peek-voice)', () => {
+    const rolls =
+        (...r: number[]) =>
+        () =>
+            r.length > 1 ? (r.shift() as number) : r[0];
+
+    it('is rare on a low roll, with the kind’s own unique line in the mix', () => {
+        const said = new Set(
+            [0, 0.2, 0.4, 0.6, 0.8, 0.999].map((pick) =>
+                peekLine('happy', 'comet', '/items', rolls(0, pick)),
+            ),
+        );
+        for (const line of said) {
+            expect([...RARE_LINES, KIND_RARE.comet]).toContain(line);
+        }
+        expect(said.has(KIND_RARE.comet)).toBe(true);
+        expect(said.has(KIND_RARE.star)).toBe(false);
+        expect(RARE_CHANCE).toBeLessThanOrEqual(0.05);
+    });
+
+    it('says something about the page on a middle roll', () => {
+        expect(PAGE_LINES.items).toContain(
+            peekLine('okay', 'moon', '/items/12', rolls(0.2, 0)),
+        );
+        expect(PAGE_LINES.leave).toContain(
+            peekLine('okay', 'moon', '/leave?tab=mine', rolls(0.2, 0.5)),
+        );
+    });
+
+    it('is a common line otherwise, or on a page without its own lines', () => {
+        const common = [...PEEK_LINES, ...VOICE.tap.droopy, ...KIND_LINES.sun];
+        expect(common).toContain(
+            peekLine('droopy', 'sun', '/items', rolls(0.9, 0)),
+        );
+        expect(common).toContain(
+            peekLine('droopy', 'sun', '/settings/profile', rolls(0.2, 0.3)),
+        );
+    });
+
+    it('never says the same line twice in a row', () => {
+        const first = peekLine('glowing', 'moon', '/time', rolls(0.9, 0));
+        expect(
+            peekLine('glowing', 'moon', '/time', rolls(0.9, 0), first),
+        ).not.toBe(first);
+    });
+
+    it('has a unique rare line for every kind and lines for every page', () => {
+        for (const kind of Object.keys(KINDS) as MoonlingKind[]) {
+            expect(KIND_RARE[kind]).toMatch(/\S/);
+        }
+        expect(new Set(Object.values(KIND_RARE)).size).toBe(
+            Object.keys(KINDS).length,
+        );
+        for (const page of [
+            'items',
+            'time',
+            'leave',
+            'calendar',
+            'payslips',
+            'people',
+            'analytics',
+        ]) {
+            expect(PAGE_LINES[page]?.length).toBeGreaterThanOrEqual(3);
+        }
+    });
+
+    it('never talks about lates or guilt from the corner either', () => {
+        const all = JSON.stringify([
+            PEEK_LINES,
+            PAGE_LINES,
+            RARE_LINES,
+            KIND_RARE,
+        ]);
+        expect(all).not.toMatch(/\blate|tard|punctual|on time/i);
+        expect(all).not.toMatch(/abandon|forgot me|ignored|disappoint/i);
     });
 });

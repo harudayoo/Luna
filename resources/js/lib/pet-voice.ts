@@ -515,3 +515,110 @@ export function itemLine(item: WearItem, last?: string): string {
 
     return lines[Math.floor(Math.random() * lines.length)];
 }
+
+/*
+ * The moonling peeking from the corner off Home (spec 2026-12-03-luna-peek-voice): its own lines, the page's
+ * special lines, and rare ones (a few shared, and one unique to each kind). Same rules: kind, short, never about lates.
+ */
+export const PEEK_LINES = [
+    'Peekaboo!',
+    'You found me!',
+    'Just keeping you company.',
+    'I was hiding. Badly.',
+    'Psst! Over here!',
+    'Corner office, very fancy.',
+    'I’ll be right here.',
+    'Don’t mind me, just peeking.',
+];
+
+/** Special lines for the page it's peeking into, by the path's first part. */
+export const PAGE_LINES: Record<string, string[]> = {
+    items: [
+        'So many items! You’ve got this.',
+        'Tick tock, little stopwatch.',
+        'One item at a time.',
+        'Ooh, what are we working on?',
+    ],
+    time: [
+        'Clock in, clock out, I’m always in.',
+        'Time flies! So do I.',
+        'Stamps are fun to press.',
+        'Tick, tock, moon o’clock.',
+    ],
+    leave: [
+        'Going somewhere nice?',
+        'Rest is important!',
+        'Bring me a souvenir?',
+        'A day off? I’ll guard the corner.',
+    ],
+    calendar: [
+        'So many days to look forward to!',
+        'Is it a holiday yet?',
+        'I circled the full moons.',
+    ],
+    payslips: ['Payday treats?', 'Numbers! I can count to three.', 'Ka-ching!'],
+    people: [
+        'So many friends!',
+        'Say hi to everyone for me.',
+        'The office is a big family.',
+    ],
+    analytics: [
+        'Charts! I love the pointy ones.',
+        'Up and to the right!',
+        'Ooh, colourful.',
+    ],
+};
+
+/** Rare lines anyone's moonling can say, about one tap in 25 (with its kind's own). */
+export const RARE_CHANCE = 0.04;
+
+export const RARE_LINES = [
+    'You found a rare moonling moment!',
+    'I once orbited a donut. True story.',
+    'Secret: I’m actually two moons in a trench coat.',
+    'The stars told me you’re doing great.',
+    'Shh… this corner is a portal.',
+    'I dreamt we went to space together.',
+];
+
+/** One rare line only that kind ever says. */
+export const KIND_RARE: Record<MoonlingKind, string> = {
+    moon: 'Fun fact: I only show you my good side.',
+    star: 'I granted a wish today. It was yours.',
+    comet: 'I’ll be back in 76 years. Kidding, tomorrow!',
+    eclipse: 'For one second, I was the sun.',
+    aurora: 'I painted the sky just for you.',
+    nova: 'I almost exploded with joy. Literally.',
+    sun: 'Don’t look directly at my cuteness.',
+    planet: 'My ring is a promise ring. To you.',
+    meteor: 'I made a crater! A tiny, polite one.',
+    galaxy: 'There’s a tiny you in here somewhere.',
+    orchid: 'The first orchid of Orchid City? Me.',
+    moonflower: 'I only bloom like this for you.',
+    citylight: 'Every window in me says hello.',
+};
+
+/**
+ * What it says when tapped in the corner: rare on a roll under RARE_CHANCE (the shared rare lines and its kind's own),
+ * the page's special lines on a roll under 0.3 (where the page has some), else its corner lines with the mood's taps
+ * and the kind's lines. Two rolls of `rnd` (0 ≤ rnd < 1): the tier, then the line; never the same as `last`.
+ */
+export function peekLine(
+    level: MoodLevel,
+    kind: MoonlingKind,
+    path: string,
+    rnd: () => number = Math.random,
+    last?: string,
+): string {
+    const tier = rnd();
+    const page = PAGE_LINES[path.split(/[/?#]/)[1] ?? ''];
+    const all =
+        tier < RARE_CHANCE
+            ? [...RARE_LINES, KIND_RARE[kind]]
+            : tier < 0.3 && page
+              ? page
+              : [...PEEK_LINES, ...VOICE.tap[level], ...KIND_LINES[kind]];
+    const lines = all.filter((l) => l !== last);
+
+    return lines[Math.min(lines.length - 1, Math.floor(rnd() * lines.length))];
+}

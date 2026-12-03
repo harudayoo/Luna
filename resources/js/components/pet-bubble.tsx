@@ -16,6 +16,8 @@ const PLACE = {
     // The Home card: beside the sprite, inside the card, over its text for a moment. Above the card it would
     // be clipped (the dark card and the desktop rail both cut off what sticks out).
     card: { box: 'top-1 left-full ml-2', tail: 'top-4 left-0' },
+    // The moonling peeking from the corner: above it, right-aligned, so the screen edge never cuts it off.
+    corner: { box: 'right-0 bottom-full mb-2', tail: 'top-full right-6' },
 } as const;
 
 export function PetBubble({
