@@ -257,6 +257,10 @@ export default function Items({
                 ))}
             </nav>
 
+            {pages.last > 1 && (
+                <Pager pages={pages} filters={filters} className="mb-3" />
+            )}
+
             {total === 0 && !filters.q ? (
                 <p className="bg-surface p-4 text-sm text-muted">
                     No items yet. Add one with New item.
@@ -283,21 +287,37 @@ export default function Items({
                 </ul>
             )}
 
-            {pages.last > 1 && <Pager pages={pages} filters={filters} />}
+            {pages.last > 1 && (
+                <Pager pages={pages} filters={filters} className="mt-4" />
+            )}
         </>
     );
 }
 
+/** Page numbers around the current one, the first and the last; null is a gap. */
+function pageNumbers(current: number, last: number): (number | null)[] {
+    const shown = [1, current - 1, current, current + 1, last].filter(
+        (n, i, all) => n >= 1 && n <= last && all.indexOf(n) === i,
+    );
+
+    return shown
+        .sort((a, b) => a - b)
+        .flatMap((n, i) => (i > 0 && n - shown[i - 1] > 1 ? [null, n] : [n]));
+}
+
 /**
- * Previous / Next through the vault, 20 items a page (the list and the board alike). Changing the scope or
- * status starts again from page 1.
+ * Pages of the vault, 8 items a page (the list and the board alike), above and below the items so a page
+ * is turned without scrolling. Phones get Previous / Next and "2 / 8"; sm+ the page numbers. Changing the
+ * scope or status starts again from page 1.
  */
 function Pager({
     pages,
     filters,
+    className,
 }: {
     pages: Pages;
     filters: Props['filters'];
+    className: string;
 }) {
     const href = (page: number) =>
         itemsIndex.url({
@@ -309,25 +329,14 @@ function Pager({
             },
         });
     const step =
-        'flex min-h-11 items-center gap-1 bg-surface px-3 text-sm font-semibold text-ink hover:bg-surface-hover';
+        'flex min-h-11 min-w-11 items-center justify-center gap-1 bg-surface px-3 text-sm font-semibold text-ink hover:bg-surface-hover';
 
     return (
         <nav
             aria-label="Pages"
-            className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-2"
+            className={`flex items-center justify-between gap-2 ${className}`}
         >
-            {pages.current > 1 ? (
-                <Link
-                    href={href(pages.current - 1)}
-                    className={`${step} justify-self-start`}
-                >
-                    <ChevronLeft aria-hidden className="size-4" />
-                    Previous
-                </Link>
-            ) : (
-                <span />
-            )}
-            <p className="text-center text-sm text-muted">
+            <p className="text-sm text-muted">
                 <span className="font-mono">
                     {pages.from}–{pages.to}
                 </span>{' '}
@@ -337,17 +346,60 @@ function Pager({
                     (page {pages.current} of {pages.last})
                 </span>
             </p>
-            {pages.current < pages.last ? (
-                <Link
-                    href={href(pages.current + 1)}
-                    className={`${step} justify-self-end`}
+            <div className="flex items-center gap-1">
+                {pages.current > 1 && (
+                    <Link
+                        href={href(pages.current - 1)}
+                        aria-label="Previous page"
+                        className={step}
+                    >
+                        <ChevronLeft aria-hidden className="size-4" />
+                    </Link>
+                )}
+                <span
+                    aria-hidden
+                    className="px-2 font-mono text-sm text-muted sm:hidden"
                 >
-                    Next
-                    <ChevronRight aria-hidden className="size-4" />
-                </Link>
-            ) : (
-                <span />
-            )}
+                    {pages.current} / {pages.last}
+                </span>
+                {pageNumbers(pages.current, pages.last).map((n, i) =>
+                    n === null ? (
+                        <span
+                            key={`gap-${i}`}
+                            aria-hidden
+                            className="hidden px-1 text-sm text-muted sm:block"
+                        >
+                            …
+                        </span>
+                    ) : n === pages.current ? (
+                        <span
+                            key={n}
+                            aria-current="page"
+                            className="hidden min-h-11 min-w-11 items-center justify-center bg-primary px-3 font-mono text-sm font-semibold text-on-primary sm:flex"
+                        >
+                            {n}
+                        </span>
+                    ) : (
+                        <Link
+                            key={n}
+                            href={href(n)}
+                            aria-label={`Page ${n}`}
+                            className={`${step} hidden font-mono sm:flex`}
+                        >
+                            {n}
+                        </Link>
+                    ),
+                )}
+                {pages.current < pages.last && (
+                    <Link
+                        href={href(pages.current + 1)}
+                        aria-label="Next page"
+                        className={step}
+                    >
+                        <ChevronRight aria-hidden className="size-4" />
+                    </Link>
+                )}
+            </div>
         </nav>
     );
 }

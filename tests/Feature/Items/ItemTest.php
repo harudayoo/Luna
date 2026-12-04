@@ -66,7 +66,7 @@ class ItemTest extends TestCase
             ->assertInertia(fn ($page) => $page->has('items', 1)->where('items.0.title', 'Ben shared'));
     }
 
-    public function test_the_vault_comes_twenty_items_a_page()
+    public function test_the_vault_comes_eight_items_a_page()
     {
         foreach (range(1, 25) as $n) {
             $this->item($this->ana, 'personal', "Item {$n}", $n <= 3 ? 'done' : 'queue');
@@ -75,17 +75,17 @@ class ItemTest extends TestCase
 
         $this->actingAs($this->ana)->get(route('items.index'))
             ->assertInertia(fn ($page) => $page
-                ->has('items', 20)
+                ->has('items', 8)
                 ->where('items.0.title', 'Item 25')
-                ->where('pages', ['current' => 1, 'last' => 2, 'from' => 1, 'to' => 20, 'total' => 25])
+                ->where('pages', ['current' => 1, 'last' => 4, 'from' => 1, 'to' => 8, 'total' => 25])
                 ->where('counts.queue', 22)
                 ->where('counts.done', 3));
 
-        $this->actingAs($this->ana)->get(route('items.index', ['page' => 2]))
+        $this->actingAs($this->ana)->get(route('items.index', ['page' => 4]))
             ->assertInertia(fn ($page) => $page
-                ->has('items', 5)
-                ->where('items.4.title', 'Item 1')
-                ->where('pages', ['current' => 2, 'last' => 2, 'from' => 21, 'to' => 25, 'total' => 25]));
+                ->has('items', 1)
+                ->where('items.0.title', 'Item 1')
+                ->where('pages', ['current' => 4, 'last' => 4, 'from' => 25, 'to' => 25, 'total' => 25]));
 
         $this->actingAs($this->ana)->get(route('items.index', ['status' => 'done']))
             ->assertInertia(fn ($page) => $page
@@ -165,7 +165,7 @@ class ItemTest extends TestCase
 
     public function test_paging_keeps_the_search_and_sort()
     {
-        foreach (range(1, 22) as $n) {
+        foreach (range(1, 10) as $n) {
             $this->item($this->ana, 'personal', "Report {$n}");
         }
 

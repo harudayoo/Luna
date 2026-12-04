@@ -22,7 +22,7 @@ use Inertia\Response;
 class ItemController extends Controller
 {
     /** Items on one page of the vault (list or board). */
-    private const PER_PAGE = 20;
+    private const PER_PAGE = 8;
 
     /** The vault's orders; recent is the default. */
     private const SORTS = ['recent', 'newest', 'oldest', 'title', 'code'];
