@@ -163,6 +163,34 @@ class ItemTest extends TestCase
         $this->actingAs($this->ana)->get(route('items.index', ['sort' => 'random']))->assertSessionHasErrors('sort');
     }
 
+    public function test_the_board_pages_each_status_column_on_its_own()
+    {
+        foreach (range(1, 10) as $n) {
+            $this->item($this->ana, 'personal', "Queued {$n}");
+            $this->travel(1)->minutes();
+        }
+        $this->item($this->ana, 'personal', 'Shipped', 'done');
+
+        $this->actingAs($this->ana)->get(route('items.index'))
+            ->assertInertia(fn ($page) => $page
+                ->has('board.queue.items', 8)
+                ->where('board.queue.items.0.title', 'Queued 10')
+                ->where('board.queue.pages', ['current' => 1, 'last' => 2, 'from' => 1, 'to' => 8, 'total' => 10])
+                ->has('board.done.items', 1)
+                ->where('board.progress.pages.total', 0));
+
+        $this->actingAs($this->ana)->get(route('items.index', ['queue_page' => 2]))
+            ->assertInertia(fn ($page) => $page
+                ->has('board.queue.items', 2)
+                ->where('board.queue.items.1.title', 'Queued 1')
+                ->where('board.queue.pages.current', 2)
+                ->where('board.done.pages.current', 1)
+                ->has('board.done.items', 1));
+
+        $this->actingAs($this->ana)->get(route('items.index', ['status' => 'queue']))
+            ->assertInertia(fn ($page) => $page->where('board', null));
+    }
+
     public function test_paging_keeps_the_search_and_sort()
     {
         foreach (range(1, 10) as $n) {

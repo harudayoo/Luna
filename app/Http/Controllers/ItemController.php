@@ -7,6 +7,7 @@ use App\Models\Item;
 use App\Models\ItemAttachment;
 use App\Models\ItemTime;
 use App\Models\User;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -43,19 +44,23 @@ class ItemController extends Controller
         $visible = Item::query()->visibleTo($user)->when($filters['scope'] ?? null, fn ($q, $s) => $q->where('scope', $s))
             ->when($filters['q'] ?? null, fn ($q, $term) => $q->where(fn ($w) => $w->where('code', 'like', "%{$term}%")->orWhere('title', 'like', "%{$term}%")));
         $counts = (clone $visible)->toBase()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
-        $page = self::sorted($visible->when($filters['status'] ?? null, fn ($q, $s) => $q->where('status', $s)), $filters['sort'] ?? 'recent')
+        $sort = $filters['sort'] ?? 'recent';
+        // The board pages each status column on its own (queue_page, progress_page…); a status filter shows one column, paged as the list.
+        $board = isset($filters['status']) ? null : collect(Item::STATUSES)->map(function ($_, string $status) use ($visible, $sort, $user) {
+            $column = self::sorted((clone $visible)->where('status', $status), $sort)
+                ->with(['user:id,name', 'times', 'channel.company'])
+                ->paginate(self::PER_PAGE, ['*'], "{$status}_page")->withQueryString();
+
+            return ['items' => collect($column->items())->map(fn (Item $i) => self::row($i, $user)), 'pages' => self::pages($column)];
+        });
+        $page = self::sorted($visible->when($filters['status'] ?? null, fn ($q, $s) => $q->where('status', $s)), $sort)
             ->with(['user:id,name', 'times', 'channel.company'])
             ->paginate(self::PER_PAGE)->withQueryString();
 
         return Inertia::render('items/index', [
             'items' => collect($page->items())->map(fn (Item $i) => self::row($i, $user)),
-            'pages' => [
-                'current' => $page->currentPage(),
-                'last' => $page->lastPage(),
-                'from' => $page->firstItem() ?? 0,
-                'to' => $page->lastItem() ?? 0,
-                'total' => $page->total(),
-            ],
+            'pages' => self::pages($page),
+            'board' => $board,
             'counts' => collect(Item::STATUSES)->map(fn ($_, $k) => (int) ($counts[$k] ?? 0)),
             'filters' => [
                 'scope' => $filters['scope'] ?? null,
@@ -148,6 +153,18 @@ class ItemController extends Controller
     }
 
     /** Every client channel, for the item form's picker. */
+    /** Where a page sits in the vault, for its pager. */
+    private static function pages(LengthAwarePaginator $page): array
+    {
+        return [
+            'current' => $page->currentPage(),
+            'last' => $page->lastPage(),
+            'from' => $page->firstItem() ?? 0,
+            'to' => $page->lastItem() ?? 0,
+            'total' => $page->total(),
+        ];
+    }
+
     private static function channels(): array
     {
         return CompanyChannel::query()->with('company')->get()

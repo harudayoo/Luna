@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     ChevronLeft,
     ChevronRight,
@@ -27,6 +27,7 @@ import {
     STATUSES,
     StartTime,
     StatusBadge,
+    statusOf,
     useFreshItems,
 } from '@/components/item-parts';
 import { Button } from '@/components/ui/button';
@@ -53,9 +54,13 @@ type Props = {
         sort: Sort | null;
     };
     pages: Pages;
+    board: Board | null;
     running: Running;
     channels: Channel[];
 };
+
+/** The board's columns, each paged on its own (null under a status filter). */
+type Board = Record<Status, { items: ItemRow[]; pages: Pages }>;
 
 type Pages = {
     current: number;
@@ -84,6 +89,7 @@ export default function Items({
     counts,
     filters,
     pages,
+    board,
     running,
     channels,
 }: Props) {
@@ -109,6 +115,7 @@ export default function Items({
             { preserveScroll: true, preserveState: true, replace: true },
         );
     const total = Object.values(counts).reduce((a, b) => a + b, 0);
+    const paged = pages.last > 1 && !(view === 'board' && board);
 
     // The search runs once typing pauses, back on page 1.
     const [term, setTerm] = useState(filters.q ?? '');
@@ -257,7 +264,7 @@ export default function Items({
                 ))}
             </nav>
 
-            {pages.last > 1 && (
+            {paged && (
                 <Pager pages={pages} filters={filters} className="mb-3" />
             )}
 
@@ -266,7 +273,12 @@ export default function Items({
                     No items yet. Add one with New item.
                 </p>
             ) : view === 'board' ? (
-                <Board items={items} only={filters.status} running={running} />
+                <BoardView
+                    items={items}
+                    board={board}
+                    only={filters.status}
+                    running={running}
+                />
             ) : items.length === 0 ? (
                 <p className="bg-surface p-4 text-sm text-muted">
                     {filters.q
@@ -287,7 +299,7 @@ export default function Items({
                 </ul>
             )}
 
-            {pages.last > 1 && (
+            {paged && (
                 <Pager pages={pages} filters={filters} className="mt-4" />
             )}
         </>
@@ -405,22 +417,23 @@ function Pager({
 }
 
 /**
- * The board: a column per status. Phones swipe between columns (one ~85% wide, snapping), so the page
- * itself never scrolls sideways; lg+ shows all four. One status filtered: its tiles in a grid.
+ * The board: a column per status, each with its own pages. Phones swipe between columns (one ~85% wide,
+ * snapping), so the page itself never scrolls sideways; lg+ shows all four. One status filtered: its tiles
+ * in a grid, paged like the list.
  */
-function Board({
+function BoardView({
     items,
+    board,
     only,
     running,
 }: {
     items: ItemRow[];
+    board: Board | null;
     only: Status | null;
     running: Running;
 }) {
-    const columns = boardColumns(items, only);
-
-    if (only) {
-        const [col] = columns;
+    if (only || !board) {
+        const [col] = boardColumns(items, only);
 
         return col.items.length === 0 ? (
             <p className="bg-surface p-4 text-sm text-muted">
@@ -437,34 +450,123 @@ function Board({
 
     return (
         <div className="-mx-4 flex snap-x snap-mandatory [scrollbar-width:none] gap-3 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden">
-            {columns.map(({ status, items: colItems }) => (
-                <section
-                    key={status.key}
-                    aria-label={status.label}
-                    className="w-[85%] max-w-sm shrink-0 snap-start bg-surface p-2 sm:w-[45%] lg:w-auto lg:max-w-none"
-                >
-                    <h3 className="mb-2 flex items-center gap-2 px-2 pt-1 text-sm font-semibold">
-                        <span
-                            aria-hidden="true"
-                            className={`size-2.5 ${status.dot}`}
-                        />
-                        {status.label}
-                        <span className="ml-auto font-mono text-xs text-muted">
-                            {colItems.length}
-                        </span>
-                    </h3>
-                    {colItems.length === 0 ? (
-                        <p className="px-2 pb-2 text-sm text-muted">None.</p>
-                    ) : (
-                        <ul className="grid grid-cols-1 gap-2">
-                            {colItems.map((i) => (
-                                <Tile key={i.id} item={i} running={running} />
-                            ))}
-                        </ul>
-                    )}
-                </section>
-            ))}
+            {STATUSES.map((status) => {
+                const { items: colItems, pages: colPages } = board[status.key];
+
+                return (
+                    <section
+                        key={status.key}
+                        aria-label={status.label}
+                        className="w-[85%] max-w-sm shrink-0 snap-start bg-surface p-2 sm:w-[45%] lg:w-auto lg:max-w-none"
+                    >
+                        <div className="mb-2 flex min-h-11 items-center gap-2 pl-2">
+                            <h3 className="flex items-center gap-2 text-sm font-semibold">
+                                <span
+                                    aria-hidden="true"
+                                    className={`size-2.5 ${status.dot}`}
+                                />
+                                {status.label}
+                            </h3>
+                            {colPages.last > 1 ? (
+                                <ColumnPager
+                                    status={status.key}
+                                    pages={colPages}
+                                />
+                            ) : (
+                                <span className="ml-auto pr-2 font-mono text-xs text-muted">
+                                    {colPages.total}
+                                </span>
+                            )}
+                        </div>
+                        {colItems.length === 0 ? (
+                            <p className="px-2 pb-2 text-sm text-muted">
+                                None.
+                            </p>
+                        ) : (
+                            <ul className="grid grid-cols-1 gap-2">
+                                {colItems.map((i) => (
+                                    <Tile
+                                        key={i.id}
+                                        item={i}
+                                        running={running}
+                                    />
+                                ))}
+                            </ul>
+                        )}
+                    </section>
+                );
+            })}
         </div>
+    );
+}
+
+/** A board column's own Previous / Next, in its header, keeping the other columns' pages and the filters. */
+function ColumnPager({ status, pages }: { status: Status; pages: Pages }) {
+    const { url } = usePage();
+    const href = (page: number) => {
+        const query = Object.fromEntries(
+            new URLSearchParams(url.split('?')[1] ?? ''),
+        );
+        delete query[`${status}_page`];
+
+        return itemsIndex.url({
+            query: {
+                ...query,
+                ...(page > 1 ? { [`${status}_page`]: page } : {}),
+            },
+        });
+    };
+    const step =
+        'flex min-h-11 min-w-11 items-center justify-center bg-bg text-ink hover:bg-surface-hover';
+    const off =
+        'flex min-h-11 min-w-11 items-center justify-center bg-bg text-muted opacity-40';
+
+    return (
+        <nav
+            aria-label={`${statusOf(status).label} pages`}
+            className="ml-auto flex items-center gap-2"
+        >
+            <p className="text-xs text-muted">
+                <span className="font-mono">
+                    {pages.from}–{pages.to}
+                </span>{' '}
+                of <span className="font-mono">{pages.total}</span>
+            </p>
+            <div className="flex gap-1">
+                {pages.current > 1 ? (
+                    <Link
+                        href={href(pages.current - 1)}
+                        only={['board']}
+                        preserveScroll
+                        preserveState
+                        aria-label="Previous page"
+                        className={step}
+                    >
+                        <ChevronLeft aria-hidden className="size-4" />
+                    </Link>
+                ) : (
+                    <span aria-hidden className={off}>
+                        <ChevronLeft className="size-4" />
+                    </span>
+                )}
+                {pages.current < pages.last ? (
+                    <Link
+                        href={href(pages.current + 1)}
+                        only={['board']}
+                        preserveScroll
+                        preserveState
+                        aria-label="Next page"
+                        className={step}
+                    >
+                        <ChevronRight aria-hidden className="size-4" />
+                    </Link>
+                ) : (
+                    <span aria-hidden className={off}>
+                        <ChevronRight className="size-4" />
+                    </span>
+                )}
+            </div>
+        </nav>
     );
 }
 
