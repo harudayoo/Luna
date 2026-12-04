@@ -31,6 +31,8 @@ services:
         image: luna-app
         restart: unless-stopped
         env_file: .env
+        environment:
+            PHP_OPCACHE_ENABLE: '1'
         command: ['php', '/var/www/html/artisan', 'reverb:start', '--host=0.0.0.0', '--port=6001']
         ports:
             - '${REVERB_PUBLIC_PORT:-8002}:6001'
