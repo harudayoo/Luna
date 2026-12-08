@@ -51,7 +51,7 @@ class AnalyticsTest extends TestCase
                 ->where('me.unpaid_pesos', 13000)
                 ->has('me.cutoffs', 6)
                 ->where('me.cutoffs.0.start', '2026-10-01')
-                ->where('me.cutoffs.0.balance', -12)
+                ->where('me.cutoffs.0.balance', 0)
                 ->where('me.cutoffs.0.deducted_pesos', 3000)
                 ->where('me.cutoffs.5.start', '2026-12-16')
                 ->where('me.cutoffs.5.balance', 3.33)

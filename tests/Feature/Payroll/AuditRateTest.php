@@ -94,7 +94,8 @@ class AuditRateTest extends TestCase
         config(['luna.pay.frequency' => 'monthly']);
         Setting::put('pto.accrual_mode', 'full');
         $user = $this->employee(60000);
-        // Audit: 10.00 h by Sep 30, Sep 25+28 leaves 6 h unpaid; 10.00 h again by Nov 1-15, Nov 3+4 leaves 6 h unpaid.
+        // HR (2026-12-08): leave comes off the carried hours before the cut-off's credit. Sep 25+28 has 6.67 h
+        // carried in, so 9.33 h unpaid (the audit's 6 h counted Sep's credit); Nov 1-15 has 10.00 h carried in, 6 h unpaid.
         foreach (['2026-09-25', '2026-09-28', '2026-11-03', '2026-11-04'] as $date) {
             Leave::factory()->for($user)->create(['date' => $date]);
         }
@@ -104,8 +105,8 @@ class AuditRateTest extends TestCase
             ->get(route('people.payroll.edit', [$user, '2026-09-01']))
             ->assertInertia(fn ($page) => $page
                 ->where('person.daily_rate', 2769.23)
-                ->where('payslip.unpaid_hours', 6)
-                ->where('payslip.absences', 2076.92));
+                ->where('payslip.unpaid_hours', 9.33)
+                ->where('payslip.absences', 3230.77));
 
         $this->actingAs($hr)
             ->get(route('people.payroll.edit', [$user, '2026-11-01']))

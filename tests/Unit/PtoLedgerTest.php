@@ -10,8 +10,8 @@ use Carbon\CarbonImmutable;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The expected figures are golden values produced by running the old single-file planner's
- * engine (index.html: settle/buildSemi/workHours) verbatim in Node on 2026-11-11.
+ * Golden values. Since 2026-12-08 (HR) leave comes off the carried balance first and the cut-off's
+ * credit is added after, so they no longer match the old single-file planner.
  * Columns: start, end, start balance, accrued, taken h, balance, deducted h.
  */
 class PtoLedgerTest extends TestCase
@@ -24,44 +24,72 @@ class PtoLedgerTest extends TestCase
         ['date' => '2026-11-04', 'days' => 1.0],
     ];
 
-    public function test_full_accrual_matches_the_planner()
+    public function test_full_accrual()
     {
         $this->assertRows([
-            ['2026-10-01', '2026-10-15', 0, 3.33, 12, -8.67, 8.67],
-            ['2026-10-16', '2026-10-31', 0, 3.33, 8, -4.67, 4.67],
-            ['2026-11-01', '2026-11-15', 0, 3.33, 16, -12.67, 12.67],
-            ['2026-11-16', '2026-11-30', 0, 3.33, 0, 3.33, 0],
+            ['2026-10-01', '2026-10-15', 0, 3.33, 12, 3.33, 12],
+            ['2026-10-16', '2026-10-31', 3.33, 3.33, 8, 3.33, 4.67],
+            ['2026-11-01', '2026-11-15', 3.33, 3.33, 16, 3.33, 12.67],
+            ['2026-11-16', '2026-11-30', 3.33, 3.33, 0, 6.66, 0],
         ], $this->ledger(AccrualMode::Full, '2026-10-01', 0));
     }
 
-    public function test_no_accrual_on_unpaid_hours_matches_the_planner()
+    public function test_no_accrual_on_unpaid_hours()
     {
         $this->assertRows([
-            ['2026-10-01', '2026-10-15', 0, 2.99, 12, -9.01, 9.01],
-            ['2026-10-16', '2026-10-31', 0, 3.15, 8, -4.85, 4.85],
-            ['2026-11-01', '2026-11-15', 0, 2.78, 16, -13.22, 13.22],
-            ['2026-11-16', '2026-11-30', 0, 3.33, 0, 3.33, 0],
+            ['2026-10-01', '2026-10-15', 0, 2.88, 12, 2.88, 12],
+            ['2026-10-16', '2026-10-31', 2.88, 3.14, 8, 3.14, 5.12],
+            ['2026-11-01', '2026-11-15', 3.14, 2.79, 16, 2.79, 12.86],
+            ['2026-11-16', '2026-11-30', 2.79, 3.33, 0, 6.12, 0],
         ], $this->ledger(AccrualMode::Unpaid, '2026-10-01', 0));
     }
 
-    public function test_no_accrual_on_any_leave_matches_the_planner()
+    public function test_no_accrual_on_any_leave()
     {
         $this->assertRows([
-            ['2026-10-01', '2026-10-15', 0, 2.88, 12, -9.12, 9.12],
-            ['2026-10-16', '2026-10-31', 0, 3.03, 8, -4.97, 4.97],
-            ['2026-11-01', '2026-11-15', 0, 2.66, 16, -13.34, 13.34],
-            ['2026-11-16', '2026-11-30', 0, 3.33, 0, 3.33, 0],
+            ['2026-10-01', '2026-10-15', 0, 2.88, 12, 2.88, 12],
+            ['2026-10-16', '2026-10-31', 2.88, 3.03, 8, 3.03, 5.12],
+            ['2026-11-01', '2026-11-15', 3.03, 2.66, 16, 2.66, 12.97],
+            ['2026-11-16', '2026-11-30', 2.66, 3.33, 0, 5.99, 0],
         ], $this->ledger(AccrualMode::All, '2026-10-01', 0));
     }
 
     public function test_mid_month_start_with_opening_balance_ignores_earlier_leave()
     {
         $this->assertRows([
-            ['2026-10-16', '2026-10-31', 5, 3.33, 8, 0.33, 0],
-            ['2026-11-01', '2026-11-15', 0.33, 3.33, 16, -12.34, 12.34],
-            ['2026-11-16', '2026-11-30', 0, 3.33, 0, 3.33, 0],
-            ['2026-12-01', '2026-12-15', 3.33, 3.33, 0, 6.66, 0],
+            ['2026-10-16', '2026-10-31', 5, 3.33, 8, 3.33, 3],
+            ['2026-11-01', '2026-11-15', 3.33, 3.33, 16, 3.33, 12.67],
+            ['2026-11-16', '2026-11-30', 3.33, 3.33, 0, 6.66, 0],
+            ['2026-12-01', '2026-12-15', 6.66, 3.33, 0, 9.99, 0],
         ], $this->ledger(AccrualMode::Full, '2026-10-16', 5));
+    }
+
+    public function test_leave_comes_off_the_carried_balance_before_the_cut_off_credit_is_added()
+    {
+        // HR (2026-12-08): carried over - hours taken (the shortfall is unpaid), then + credit. Ends Dec at 10.5 h.
+        $rows = Ledger::build(
+            new Policy(accrualHours: 3.5, hoursPerDay: 8, mode: AccrualMode::Full, monthlyCapDays: 10),
+            CarbonImmutable::parse('2026-08-16'),
+            0,
+            [
+                ['date' => '2026-09-25', 'days' => 1.0], ['date' => '2026-09-28', 'days' => 1.0],
+                ['date' => '2026-11-03', 'days' => 1.0], ['date' => '2026-11-04', 'days' => 1.0],
+                ['date' => '2026-11-20', 'days' => 1.0],
+            ],
+            CarbonImmutable::parse('2026-12-08'),
+        );
+
+        $this->assertRows([
+            ['2026-08-16', '2026-08-31', 0, 3.5, 0, 3.5, 0],
+            ['2026-09-01', '2026-09-15', 3.5, 3.5, 0, 7, 0],
+            ['2026-09-16', '2026-09-30', 7, 3.5, 16, 3.5, 9],
+            ['2026-10-01', '2026-10-15', 3.5, 3.5, 0, 7, 0],
+            ['2026-10-16', '2026-10-31', 7, 3.5, 0, 10.5, 0],
+            ['2026-11-01', '2026-11-15', 10.5, 3.5, 16, 3.5, 5.5],
+            ['2026-11-16', '2026-11-30', 3.5, 3.5, 8, 3.5, 4.5],
+            ['2026-12-01', '2026-12-15', 3.5, 3.5, 0, 7, 0],
+            ['2026-12-16', '2026-12-31', 7, 3.5, 0, 10.5, 0],
+        ], $rows);
     }
 
     public function test_it_runs_to_the_end_of_the_year_of_today_or_the_last_leave()
@@ -89,7 +117,7 @@ class PtoLedgerTest extends TestCase
             ['2026-11-02'],
         );
 
-        $this->assertRows([['2026-11-01', '2026-11-15', 0, 2.59, 16, -13.41, 13.41]], $rows);
+        $this->assertRows([['2026-11-01', '2026-11-15', 0, 2.59, 16, 2.59, 16]], $rows);
     }
 
     public function test_leave_on_a_holiday_is_not_charged()
@@ -103,7 +131,7 @@ class PtoLedgerTest extends TestCase
             ['2026-11-02'],
         );
 
-        $this->assertRows([['2026-11-01', '2026-11-15', 0, 3.33, 8, -4.67, 4.67]], $rows);
+        $this->assertRows([['2026-11-01', '2026-11-15', 0, 3.33, 8, 3.33, 8]], $rows);
         $this->assertSame(['2026-11-03'], array_column($rows[0]->leaves, 'date'));
     }
 

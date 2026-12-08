@@ -18,7 +18,7 @@ final readonly class CutOff
         public float $startBalance,
         public float $accrued,
         public float $takenHours,
-        /** Can be negative: the shortfall is unpaid. */
+        /** Left after leave plus this cut-off's credit; never negative (the shortfall is deductedHours). */
         public float $balance,
         public float $deductedHours,
         public array $leaves,

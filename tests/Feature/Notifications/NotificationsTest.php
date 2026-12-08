@@ -39,7 +39,7 @@ class NotificationsTest extends TestCase
 
     private function employee(string $name): User
     {
-        $user = User::factory()->create(['name' => $name, 'pto_start' => '2026-11-01']);
+        $user = User::factory()->create(['name' => $name, 'pto_start' => '2026-11-01', 'pto_opening_hours' => 10 / 3]);
         $user->forceFill(['monthly_salary' => 60000, 'position' => 'Developer'])->save();
 
         return $user;
@@ -99,7 +99,7 @@ class NotificationsTest extends TestCase
 
     public function test_leave_beyond_the_balance_warns_the_employee_and_hr()
     {
-        // 3.33 h by Nov 15, a whole day is 8 h: 4.67 h unpaid.
+        // 3.33 h carried in, a whole day is 8 h: 4.67 h unpaid (the cut-off's credit comes after).
         $this->actingAs($this->ana)->post(route('leave.store'), ['from' => '2026-11-13'])->assertSessionHasNoErrors();
 
         $this->assertSame(['leave_unpaid'], $this->kinds($this->ana));
