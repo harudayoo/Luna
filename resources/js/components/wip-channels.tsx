@@ -279,7 +279,9 @@ function OfficeLinkDialog({ channel }: { channel: WipChannel }) {
                             autoComplete="off"
                             placeholder="https://wip.quicksilversystems.com/…"
                             value={form.data.url}
-                            onChange={(e) => form.setData('url', e.target.value)}
+                            onChange={(e) =>
+                                form.setData('url', e.target.value)
+                            }
                         />
                         <p className="text-sm text-muted">
                             In WIP, open the channel and copy the address from

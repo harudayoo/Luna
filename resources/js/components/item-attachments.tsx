@@ -253,7 +253,9 @@ function LinkDialog({ itemId }: { itemId: number }) {
                             autoComplete="off"
                             placeholder="https://docs.google.com/…"
                             value={form.data.url}
-                            onChange={(e) => form.setData('url', e.target.value)}
+                            onChange={(e) =>
+                                form.setData('url', e.target.value)
+                            }
                         />
                         <InputError message={form.errors.url} />
                     </div>
