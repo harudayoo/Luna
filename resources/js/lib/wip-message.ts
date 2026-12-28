@@ -113,7 +113,7 @@ type News = { tell: string[]; so: string[] };
  */
 function compose(
     { tell, so }: News,
-    { clause, thing, own }: Reason,
+    { clause, own }: Reason,
     past: boolean,
     extra = '',
 ): string {
@@ -132,9 +132,7 @@ function compose(
               `${pick(tell.filter((t) => !/[.!] /.test(t)))}. ${capital(clause)}.`,
               `${pick(so)} because ${clause}.`,
           ])
-        : thing
-          ? `${pick(so)} because of ${thing}.`
-          : `${pick(tell)}.`;
+        : `${pick(tell)}.`;
     const body = lead.endsWith('.')
         ? `${lead} ${capital(said)}`
         : [lead, said].filter(Boolean).join(' ');

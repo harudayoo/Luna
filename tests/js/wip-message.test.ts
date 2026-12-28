@@ -321,7 +321,28 @@ describe('sounds like a person', () => {
             'Car broke down. Waiting for a tow',
             /[.!] Car broke down\. Waiting for a tow\./,
         ],
-        ['Costs $& more', /because of costs \$& more/],
+        ['Costs $& more', /costs \$& more/],
+        ['visit to the dentist', /I (need|had) to (see|go to) the dentist/],
+        [
+            'quick personal agenda',
+            /I (have|had) (a quick personal matter|something personal) to (take care of|attend to)/,
+        ],
+        [
+            'Quick trip to the bank',
+            /I (need|had) to make a quick trip to the bank/,
+        ],
+        ['renewal of passport', /I (need|had) to renew my passport/],
+        ['payment of bills', /I (need|had) to pay (my|some) bills/],
+        ['transport strike', /there('s| was) a transport strike/i],
+        ['car repair', /I (need|had) to get my car (fixed|repaired)/],
+        ['heavy rain and traffic', /there('s| was) heavy rain and traffic/i],
+        ['something came up', /something came up/i],
+        ['family', /spending time with family/],
+        ['church', /going to church/],
+        ['May sakit ako', /[.!] May sakit ako\./],
+        ['exhausted', /I('m| was) exhausted/],
+        ['blood donation drive', /I (have|had) a blood donation drive/],
+        ['house visitors', /I (have|had) some house visitors/],
     ])('says "%s" the way a person would', (note, expected) => {
         for (const m of [
             ...lates(note, TODAY, 15),
@@ -329,7 +350,7 @@ describe('sounds like a person', () => {
             ...leaves(note, 5),
         ]) {
             expect(m).toMatch(expected);
-            expect(m).not.toMatch(/due to|:\.|[:;,]$|Errands/);
+            expect(m).not.toMatch(/due to|because of|:\.|[:;,]$|Errands/);
         }
     });
 
