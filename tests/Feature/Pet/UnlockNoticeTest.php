@@ -7,6 +7,8 @@ use App\Models\PetEvent;
 use App\Models\User;
 use App\Services\Pet;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Collection;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
@@ -46,7 +48,7 @@ class UnlockNoticeTest extends TestCase
         Pet::award($this->ana, 'leave', '2027-04-'.str_pad((string) ++$n, 2, '0', STR_PAD_LEFT), 0);
     }
 
-    /** @return \Illuminate\Support\Collection<int, \Illuminate\Notifications\DatabaseNotification> */
+    /** @return Collection<int, DatabaseNotification> */
     private function notices()
     {
         return $this->ana->fresh()->notifications()->get()->where('data.kind', 'pet_unlock')->values();

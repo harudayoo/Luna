@@ -8,8 +8,9 @@ use App\Models\Payslip;
 use App\Models\PetEvent;
 use App\Models\Setting;
 use App\Models\User;
-use Inertia\Testing\AssertableInertia;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 /**
@@ -119,7 +120,7 @@ class PetDutyTest extends TestCase
     {
         // 19 office days with item time or duty before, then today's duty: 20 days of work.
         $days = [];
-        for ($d = \Carbon\CarbonImmutable::parse('2026-11-11'); count($days) < 19; $d = $d->subDay()) {
+        for ($d = CarbonImmutable::parse('2026-11-11'); count($days) < 19; $d = $d->subDay()) {
             if (! $d->isWeekend()) {
                 $days[] = $d->toDateString();
             }
