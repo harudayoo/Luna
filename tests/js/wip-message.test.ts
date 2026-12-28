@@ -21,11 +21,11 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('wipMessage', () => {
     it('reads like a person: greeting, what happened, thanks', () => {
-        // 0.3 picks the 2nd greeting ("Hi team,"), the 2nd wording and "Thanks!".
-        vi.spyOn(Math, 'random').mockReturnValue(0.3);
+        // 0.15 picks an early entry of each list; the comma greeting runs on in lower case.
+        vi.spyOn(Math, 'random').mockReturnValue(0.15);
 
         expect(wipMessage(late, TODAY)).toBe(
-            "Hi team, just a heads up, I'm in late today at 9:47 AM. Thanks!",
+            "Hi team, quick heads up, I'm coming in late today, at 9:47 AM. Thanks!",
         );
     });
 
@@ -33,7 +33,7 @@ describe('wipMessage', () => {
         vi.spyOn(Math, 'random').mockReturnValue(0);
 
         expect(wipMessage(late, TODAY)).toBe(
-            "Hi Team! I'm running late today, in at 9:47 AM. Thank you!",
+            "Hi team! Just a heads up, I'm running late today. I'm starting at 9:47 AM. Thank you!",
         );
     });
 
@@ -49,7 +49,7 @@ describe('wipMessage', () => {
         for (let i = 0; i < 20; i++) {
             const m = wipMessage({ ...late, date: '2026-11-12' }, TODAY);
 
-            expect(m).toContain('Nov 12');
+            expect(m).toContain('November 12');
             expect(m).not.toContain('today');
             expect(m).toContain('9:47 AM');
         }
@@ -59,7 +59,7 @@ describe('wipMessage', () => {
         for (let i = 0; i < 20; i++) {
             const m = wipMessage({ ...late, note: 'Traffic on EDSA.' }, TODAY);
 
-            expect(m).toContain('Traffic on EDSA');
+            expect(m).toContain('traffic on EDSA');
             expect(m).not.toContain('EDSA..');
         }
     });
@@ -116,7 +116,7 @@ describe('wipLeaveMessage', () => {
         vi.spyOn(Math, 'random').mockReturnValue(0);
 
         expect(wipLeaveMessage(leave, DAY)).toMatch(
-            /^Hi Team! .*on leave.*Nov 23.*Thank you!$/,
+            /^Hi team! .*on leave.*November 23.*Thank you!$/,
         );
     });
 
@@ -130,7 +130,7 @@ describe('wipLeaveMessage', () => {
 
     it('gives the note as the reason, without doubling its full stop', () => {
         for (const m of many({ note: 'Dentist appointment.' })) {
-            expect(m).toContain('Dentist appointment');
+            expect(m).toContain('a dentist appointment');
             expect(m).not.toContain('appointment..');
         }
     });
@@ -142,7 +142,7 @@ describe('wipLeaveMessage', () => {
         }
         for (const m of many({ from: '2026-11-23' })) {
             expect(m).not.toMatch(/\btoday\b|tomorrow/);
-            expect(m).toContain('Nov 23');
+            expect(m).toContain('November 23');
         }
         // From Monday the 23rd, Tuesday is tomorrow.
         for (let i = 0; i < 30; i++) {
@@ -157,17 +157,17 @@ describe('wipLeaveMessage', () => {
         for (const m of many({ from: '2026-11-19' })) {
             expect(m).toMatch(/was|took|wasn't/);
             expect(m).not.toMatch(/I'll|I'm/);
-            expect(m).toMatch(/yesterday|Nov 19/);
+            expect(m).toMatch(/yesterday|November 19/);
         }
         for (const m of many({ from: '2026-11-17' })) {
-            expect(m).toContain('Nov 17');
+            expect(m).toContain('November 17');
         }
     });
 
     it('names both ends of a range', () => {
         for (const m of many({ from: '2026-11-23', to: '2026-11-27' })) {
-            expect(m).toContain('Nov 23');
-            expect(m).toContain('Nov 27');
+            expect(m).toContain('November 23');
+            expect(m).toContain('November 27');
         }
     });
 
@@ -187,7 +187,7 @@ describe('wipLeaveMessage', () => {
     it('a return day skips the weekend', () => {
         // Leave on Fri the 20th: back on Monday, never Saturday.
         for (const m of many({ from: DAY }, 60)) {
-            expect(m).not.toContain('Nov 21');
+            expect(m).not.toContain('November 21');
             expect(m).not.toMatch(/back tomorrow/i);
         }
     });
@@ -216,6 +216,98 @@ describe('wipLeaveMessage', () => {
                     }
                 }
             }
+        }
+    });
+});
+
+/** Every kind of message: whole words, and the note worked into the sentence rather than labelled. */
+describe('sounds like a person', () => {
+    const kinds = ['late_in', 'lunch', 'early_out', 'errand'] as const;
+    const lates = (note: string, date = TODAY, n = 60) =>
+        kinds.flatMap((kind) =>
+            Array.from({ length: n }, () =>
+                wipMessage({ ...late, kind, date, note }, TODAY),
+            ),
+        );
+    const leaves = (note: string, n = 60) =>
+        ['2026-11-11', '2026-11-12', TODAY, '2026-11-16'].flatMap((from) =>
+            ['', '2026-11-18'].flatMap((to) =>
+                (['full', 'am', 'pm', 'hours'] as const).flatMap((part) =>
+                    Array.from({ length: n }, () =>
+                        wipLeaveMessage(
+                            {
+                                from,
+                                to,
+                                part,
+                                start_time: '13:00',
+                                end_time: '15:00',
+                                note,
+                            },
+                            TODAY,
+                        ),
+                    ),
+                ),
+            ),
+        );
+
+    it('never shortens a day or month, and never labels the note', () => {
+        for (const m of [
+            ...lates('Family errand'),
+            ...lates('Family errand', '2026-11-12'),
+            ...leaves('Family errand'),
+        ]) {
+            expect(m).not.toMatch(
+                /\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun|Nov|FYI|PTO|info)\b/,
+            );
+            expect(m).not.toMatch(/(reason|context|details|note)( being)?:/i);
+            expect(m).not.toMatch(/ {2}| ,| \.|\.\.|undefined|NaN|\{|\}/);
+            expect(m).toMatch(/ a family errand\b/);
+        }
+    });
+
+    it.each([
+        [
+            'Dentist appointment',
+            /(for|due to|because of) a dentist appointment/,
+        ],
+        ['Emergency', /(due to|because of) an emergency/],
+        ['Heavy traffic', /(due to|because of) heavy traffic/],
+        ['Vacation', / for vacation/],
+        ["Mom's birthday", /(for|due to|because of) Mom's birthday/],
+        ['sick', /because I('m| was) sick/],
+        ['Not feeling well', /because I('m not| wasn't) feeling well/],
+        ['Attending a wedding', /because I('m| was) attending a wedding/],
+        ['Wedding of my sister', /a wedding of my sister/],
+        ['My son is sick', /because my son is sick/],
+        ['I have a fever', /because I have a fever/],
+        ['Overslept', /because I overslept/],
+        ['To renew my passport', /because I (need|had) to renew my passport/],
+        ['pick up my son', /because I (need|had) to pick up my son/],
+        ['Due to flooding', / due to flooding/],
+        [
+            'Car broke down. Waiting for a tow',
+            /[.] Car broke down\. Waiting for a tow\./,
+        ],
+        ['Costs $& more', /costs \$& more/],
+    ])('works the note "%s" into the sentence', (note, expected) => {
+        for (const m of [
+            ...lates(note, TODAY, 15),
+            ...lates(note, '2026-11-12', 15),
+            ...leaves(note, 5),
+        ]) {
+            expect(m).toMatch(expected);
+        }
+    });
+
+    it('has plenty of wordings for each kind, and Reword gives a new one', () => {
+        for (const kind of kinds) {
+            const l = { ...late, kind };
+            const seen = new Set(
+                Array.from({ length: 60 }, () => wipMessage(l, TODAY)),
+            );
+            expect(seen.size).toBeGreaterThan(45);
+            const first = wipMessage(l, TODAY);
+            expect(wipMessage(l, TODAY, first)).not.toBe(first);
         }
     });
 });

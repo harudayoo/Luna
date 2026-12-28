@@ -181,7 +181,7 @@ export function LogLateDialog({
                         onChange={setPosted}
                         wipUrl={wipUrl}
                         onReword={() =>
-                            late && setPosted(wipMessage(late, today))
+                            late && setPosted(wipMessage(late, today, posted))
                         }
                         onDone={() => setOpen(false)}
                     />

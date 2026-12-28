@@ -8,8 +8,13 @@ export type UseClipboardReturn = [CopiedValue, CopyFn];
 /**
  * Browsers only offer navigator.clipboard on HTTPS or localhost. The office server is plain
  * http://ocsph-wkst-005:8001, so fall back to the older select-and-copy command, which still works there.
+ * The field must keep the focus, and an open dialog takes it back from anything outside, so it goes inside.
  */
-function legacyCopy(text: string): boolean {
+export function legacyCopy(text: string): boolean {
+    const focused = document.activeElement as HTMLElement | null;
+    const host =
+        focused?.closest('[role="dialog"], [role="alertdialog"]') ??
+        document.body;
     const field = document.createElement('textarea');
     field.value = text;
     field.setAttribute('readonly', '');
@@ -17,7 +22,7 @@ function legacyCopy(text: string): boolean {
     field.style.top = '0';
     field.style.left = '0';
     field.style.opacity = '0';
-    document.body.appendChild(field);
+    host.appendChild(field);
     field.select();
     field.setSelectionRange(0, text.length);
 
@@ -26,7 +31,8 @@ function legacyCopy(text: string): boolean {
     } catch {
         return false;
     } finally {
-        document.body.removeChild(field);
+        field.remove();
+        focused?.focus({ preventScroll: true });
     }
 }
 
