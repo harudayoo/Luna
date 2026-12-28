@@ -60,7 +60,11 @@ class LateLog extends Model
         return [round($exact, 2), $minutes === 0 ? 0.0 : PayRate::forHours($user, $exact, Policy::current(), $start), $minutes];
     }
 
-    /** Stored as a plain Y-m-d (as on Leave), so range queries with date strings are exact. */
+    /**
+     * Stored as a plain Y-m-d (as on Leave), so range queries with date strings are exact.
+     *
+     * @return Attribute<Carbon|null, mixed>
+     */
     protected function date(): Attribute
     {
         return Attribute::make(

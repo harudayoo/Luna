@@ -38,12 +38,15 @@ class WipTile extends Model
      */
     public static function office(): array
     {
+        /** @var list<array{key: string, name: string, server: string, about: string|null, url: string}> $tiles */
+        $tiles = config('luna.wip');
+
         return array_map(fn (array $c) => [
             ...$c,
             'name' => Setting::get("wip.{$c['key']}.name", $c['name']),
             'about' => Setting::get("wip.{$c['key']}.about", $c['about']) ?: null,
             'url' => Setting::get("wip.{$c['key']}.url", $c['url']),
-        ], config('luna.wip'));
+        ], $tiles);
     }
 
     /** @return array{id: int, kind: string, tag: string, name: string, about: string|null, url: string} */

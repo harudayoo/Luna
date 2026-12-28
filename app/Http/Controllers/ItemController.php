@@ -152,8 +152,12 @@ class ItemController extends Controller
         return to_route('items.index');
     }
 
-    /** Every client channel, for the item form's picker. */
-    /** Where a page sits in the vault, for its pager. */
+    /**
+     * Where a page sits in the vault, for its pager.
+     *
+     * @param  LengthAwarePaginator<int, Item>  $page
+     * @return array{current: int, last: int, from: int, to: int, total: int}
+     */
     private static function pages(LengthAwarePaginator $page): array
     {
         return [
@@ -165,6 +169,11 @@ class ItemController extends Controller
         ];
     }
 
+    /**
+     * Every client channel, for the item form's picker.
+     *
+     * @return array<int, array<string, mixed>>
+     */
     private static function channels(): array
     {
         return CompanyChannel::query()->with('company')->get()
@@ -203,6 +212,7 @@ class ItemController extends Controller
         };
     }
 
+    /** @return array<string, mixed> */
     private static function row(Item $item, User $user): array
     {
         return [
@@ -218,7 +228,11 @@ class ItemController extends Controller
         ];
     }
 
-    /** This person's running clock, if any: what Items and an item page tick from. */
+    /**
+     * This person's running clock, if any: what Items and an item page tick from.
+     *
+     * @return array<string, mixed>|null
+     */
     public static function running(User $user): ?array
     {
         $t = $user->itemTimes()->whereNull('ended_at')->with('item:id,title,code')->first();

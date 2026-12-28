@@ -10,6 +10,7 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class PayslipRequest extends FormRequest
 {
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         $money = ['required', 'numeric', 'min:0', 'max:10000000'];

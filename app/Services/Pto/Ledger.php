@@ -90,7 +90,11 @@ final class Ledger
             : [$date->setDay(16), $date->endOfMonth()->startOfDay()];
     }
 
-    /** Hours due in a cut-off, the planner's settle(): returns [accrued, balance], unrounded. */
+    /**
+     * Hours due in a cut-off, the planner's settle(), unrounded.
+     *
+     * @return array{0: float, 1: float} accrued, balance
+     */
     private static function settle(Policy $policy, float $carry, float $taken, float $workHours): array
     {
         $full = $policy->accrualHours;
@@ -132,7 +136,11 @@ final class Ledger
         return $days * $policy->hoursPerDay;
     }
 
-    /** Through the end of the year of today, the start, or the last leave, whichever is latest. */
+    /**
+     * Through the end of the year of today, the start, or the last leave, whichever is latest.
+     *
+     * @param  list<array{date: string, days: float}>  $sorted
+     */
     private static function horizon(CarbonImmutable $start, CarbonImmutable $today, array $sorted): CarbonImmutable
     {
         $last = $today->startOfDay()->max($start);

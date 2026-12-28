@@ -44,7 +44,7 @@ class WipTileController extends Controller
     /** Admin: change the name, description and link of one of the office's tiles (config luna.wip), kept in settings. */
     public function office(Request $request, string $key): RedirectResponse
     {
-        abort_if(collect(config('luna.wip'))->firstWhere('key', $key) === null, 404);
+        abort_if(! in_array($key, array_column(config('luna.wip'), 'key'), true), 404);
 
         $request->merge([
             'name' => trim((string) $request->input('name')),

@@ -21,7 +21,11 @@ class Holiday extends Model
 
     protected $fillable = ['date', 'name', 'kind'];
 
-    /** Plain Y-m-d on every driver, as on Leave. */
+    /**
+     * Plain Y-m-d on every driver, as on Leave.
+     *
+     * @return Attribute<Carbon|null, mixed>
+     */
     protected function date(): Attribute
     {
         return Attribute::make(

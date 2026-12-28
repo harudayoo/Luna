@@ -42,7 +42,7 @@ class LeaveController extends Controller
 
         return Inertia::render('leave/index', [
             // Earned through the last payday: what the current cut-off starts with.
-            'balance_hours' => $current?->startBalance ?? 0,
+            'balance_hours' => $current->startBalance ?? 0,
             'hours_per_day' => $policy->hoursPerDay,
             'current' => $current ? $this->cutOff($current, $user, $policy) : null,
             'month' => ['label' => $today->format('F'), 'used' => $monthUsed, 'cap' => $policy->monthlyCapDays],

@@ -12,6 +12,7 @@ use Illuminate\Validation\Rule;
  */
 class HolidayRequest extends FormRequest
 {
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         /** @var Holiday|null $holiday */

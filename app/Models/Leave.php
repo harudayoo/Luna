@@ -68,6 +68,8 @@ class Leave extends Model
     /**
      * Stored as a plain Y-m-d on every driver, so range queries with date strings are exact
      * (a "date" cast writes "Y-m-d 00:00:00" on SQLite, which sorts after "Y-m-d").
+     *
+     * @return Attribute<Carbon|null, mixed>
      */
     protected function date(): Attribute
     {

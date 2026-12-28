@@ -34,7 +34,11 @@ class Moonling extends Model
         return ['wear' => 'array', 'active' => 'boolean'];
     }
 
-    /** No dyes yet (null in the column) reads as none. */
+    /**
+     * No dyes yet (null in the column) reads as none.
+     *
+     * @return Attribute<array<string, string>, array<string, string>>
+     */
     protected function dyes(): Attribute
     {
         return Attribute::make(
@@ -43,6 +47,7 @@ class Moonling extends Model
         );
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

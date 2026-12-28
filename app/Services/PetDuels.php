@@ -6,6 +6,7 @@ use App\Models\PetDuel;
 use App\Models\User;
 use App\Notifications\LunaNotice;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
@@ -192,7 +193,7 @@ final class PetDuels
      * The Moon Cup: this office week's wins (Mon–Sun, Manila) among people on the board, ranked by wins, then fewer
      * losses, then the earliest last win. Nobody with 0 wins. The top 10, plus your own row under them when lower.
      *
-     * @return list<array<string, mixed>>
+     * @return array<int, array<string, mixed>>
      */
     public static function cup(User $me): array
     {
@@ -234,7 +235,7 @@ final class PetDuels
     /**
      * Last office week's Moon Cup champions: the most wins, everyone tied for it; nobody when nobody won.
      *
-     * @return list<int>
+     * @return array<int, int>
      */
     public static function champions(): array
     {
@@ -311,7 +312,8 @@ final class PetDuels
         return $user->pet_public && ! $user->isDeactivated() && ! $user->isPendingInvite();
     }
 
-    private static function open()
+    /** @return Builder<PetDuel> */
+    private static function open(): Builder
     {
         return PetDuel::query()->where('status', 'open');
     }

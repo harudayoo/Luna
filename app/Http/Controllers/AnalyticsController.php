@@ -51,7 +51,10 @@ class AnalyticsController extends Controller
         return Inertia::render('analytics/index', $props);
     }
 
-    /** @param list<string> $holidays */
+    /**
+     * @param  list<string>  $holidays
+     * @return array<string, mixed>
+     */
     private function mine(User $user, Policy $policy, int $year, CarbonImmutable $today, CarbonImmutable $through, array $holidays): array
     {
         $ledger = $user->ptoLedger($policy, $through);
@@ -66,7 +69,7 @@ class AnalyticsController extends Controller
         ]);
 
         return [
-            'balance_hours' => $current?->startBalance ?? 0,
+            'balance_hours' => $current->startBalance ?? 0,
             'hours_per_day' => $policy->hoursPerDay,
             // Leave by the hour makes fractions of a day; day totals are shown to 2 decimals.
             'taken_days' => round($this->leavesIn($year, $holidays)->where('user_id', $user->id)->sum('days'), 2),
@@ -76,7 +79,10 @@ class AnalyticsController extends Controller
         ];
     }
 
-    /** @param list<string> $holidays */
+    /**
+     * @param  list<string>  $holidays
+     * @return array<string, mixed>
+     */
     private function office(Policy $policy, int $year, CarbonImmutable $today, CarbonImmutable $through, array $holidays): array
     {
         $leaves = $this->leavesIn($year, $holidays);
@@ -141,7 +147,12 @@ class AnalyticsController extends Controller
         ];
     }
 
-    /** The next 30 days of leave, per person, soonest first. @param list<string> $holidays */
+    /**
+     * The next 30 days of leave, per person, soonest first.
+     *
+     * @param  list<string>  $holidays
+     * @return Collection<int, array{id: int, name: string, dates: Collection<int, array{date: string, days: float}>, days: float}>
+     */
     private function upcoming(CarbonImmutable $today, array $holidays): Collection
     {
         return Leave::query()->with('user:id,name')
@@ -159,7 +170,10 @@ class AnalyticsController extends Controller
             ->values();
     }
 
-    /** @param list<string> $holidays @return Collection<int, Leave> */
+    /**
+     * @param  list<string>  $holidays
+     * @return Collection<int, Leave>
+     */
     private function leavesIn(int $year, array $holidays): Collection
     {
         return Leave::query()
@@ -168,7 +182,10 @@ class AnalyticsController extends Controller
             ->get(['user_id', 'date', 'days']);
     }
 
-    /** @param list<CutOff> $ledger @return Collection<int, CutOff> */
+    /**
+     * @param  list<CutOff>  $ledger
+     * @return Collection<int, CutOff>
+     */
     private function cutOffsIn(array $ledger, int $year): Collection
     {
         return collect($ledger)->filter(fn (CutOff $c) => $c->start->year === $year)->values();

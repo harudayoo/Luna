@@ -17,6 +17,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $opponent_pick
  * @property int|null $winner_id null on a draw, or while not answered
  * @property string $status open|done|declined|expired
+ * @property User $challenger
+ * @property User $opponent
  * @property Carbon|null $answered_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -30,11 +32,13 @@ class PetDuel extends Model
         return ['answered_at' => 'datetime'];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function challenger(): BelongsTo
     {
         return $this->belongsTo(User::class, 'challenger_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function opponent(): BelongsTo
     {
         return $this->belongsTo(User::class, 'opponent_id');

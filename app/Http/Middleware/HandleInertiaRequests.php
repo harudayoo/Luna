@@ -62,7 +62,7 @@ class HandleInertiaRequests extends Middleware
         ];
     }
 
-    /** @return array{unread: int, items: list<array<string, mixed>>, modules: array<string, int>} */
+    /** @return array{unread: int, items: array<int, array<string, mixed>>, modules: array<string, int>} */
     private function notifications(User $user): array
     {
         Notify::payslipsDue($user);

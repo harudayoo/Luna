@@ -20,6 +20,7 @@ use Illuminate\Validation\Validator;
  */
 class StoreLateRequest extends FormRequest
 {
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         return [
@@ -31,6 +32,7 @@ class StoreLateRequest extends FormRequest
         ];
     }
 
+    /** @return list<callable(Validator): mixed> */
     public function after(): array
     {
         return [

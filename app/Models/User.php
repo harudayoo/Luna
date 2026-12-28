@@ -33,7 +33,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $pto_start null = the office start (Policy::officeStartedOn)
  * @property string $pto_opening_hours
  * @property Carbon|null $deactivated_at set by an admin: no sign-in, history kept
- * @property Carbon|null $email_verified_at
+ * @property CarbonImmutable|null $email_verified_at
  * @property string|null $password null while an invite is pending
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
@@ -110,7 +110,11 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->hasMany(Leave::class);
     }
 
-    /** Their moonlings (App\Services\Moonlings), oldest first. @return HasMany<Moonling, $this> */
+    /**
+     * Their moonlings (App\Services\Moonlings), oldest first.
+     *
+     * @return HasMany<Moonling, $this>
+     */
     public function moonlings(): HasMany
     {
         return $this->hasMany(Moonling::class)->orderBy('id');
@@ -128,19 +132,31 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->hasMany(LateLog::class);
     }
 
-    /** WIP channels they pinned on Home, in the order they pinned them. @return HasMany<WipTile, $this> */
+    /**
+     * WIP channels they pinned on Home, in the order they pinned them.
+     *
+     * @return HasMany<WipTile, $this>
+     */
     public function wipTiles(): HasMany
     {
         return $this->hasMany(WipTile::class)->orderBy('id');
     }
 
-    /** Items they created (Personal and Company). @return HasMany<Item, $this> */
+    /**
+     * Items they created (Personal and Company).
+     *
+     * @return HasMany<Item, $this>
+     */
     public function items(): HasMany
     {
         return $this->hasMany(Item::class);
     }
 
-    /** Time they logged on items. @return HasMany<ItemTime, $this> */
+    /**
+     * Time they logged on items.
+     *
+     * @return HasMany<ItemTime, $this>
+     */
     public function itemTimes(): HasMany
     {
         return $this->hasMany(ItemTime::class);

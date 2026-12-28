@@ -19,7 +19,7 @@ class PetDuelController extends Controller
             'pick' => ['required', Rule::in(PetDuels::PICKS)],
         ]);
 
-        PetDuels::challenge($request->user(), User::query()->findOrFail($data['opponent_id']), $data['pick']);
+        PetDuels::challenge($request->user(), User::query()->findOrFail((int) $data['opponent_id']), $data['pick']);
 
         return back();
     }

@@ -71,26 +71,31 @@ class Payslip extends Model
      * Dates are stored as a plain Y-m-d on every driver (as on Leave), so lookups by date string
      * are exact: a "date" cast writes "Y-m-d 00:00:00" on SQLite.
      */
+    /** @return Attribute<Carbon|null, mixed> */
     protected function periodStart(): Attribute
     {
         return self::ymd();
     }
 
+    /** @return Attribute<Carbon|null, mixed> */
     protected function periodEnd(): Attribute
     {
         return self::ymd();
     }
 
+    /** @return Attribute<Carbon|null, mixed> */
     protected function issuedOn(): Attribute
     {
         return self::ymd();
     }
 
+    /** @return Attribute<Carbon|null, mixed> */
     protected function releasedOn(): Attribute
     {
         return self::ymd();
     }
 
+    /** @return Attribute<Carbon|null, mixed> */
     private static function ymd(): Attribute
     {
         return Attribute::make(

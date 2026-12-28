@@ -29,6 +29,7 @@ class StoreLeaveRequest extends FormRequest
     /** @var array<string, int> holiday id by Y-m-d, for the weekday holidays inside the range */
     private array $heldBack = [];
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         return [
@@ -45,6 +46,7 @@ class StoreLeaveRequest extends FormRequest
         ];
     }
 
+    /** @return list<callable(Validator): mixed> */
     public function after(): array
     {
         return [

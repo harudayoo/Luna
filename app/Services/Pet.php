@@ -99,7 +99,7 @@ final class Pet
     /**
      * `streak` for many people at once (the office board): three queries however many there are.
      *
-     * @param  list<int>  $userIds
+     * @param  array<int>  $userIds
      * @return array<int, int> streak by user id
      */
     public static function streaks(array $userIds): array
@@ -139,7 +139,7 @@ final class Pet
      * The office board (spec 2026-11-25-luna-pet-social, slice 2): active people who joined, ranked by stage, then
      * streak, then name. The top 10, plus your own row under them when you're on it but lower. No XP for anyone.
      *
-     * @return array{joined: bool, rows: list<array{rank: int, user_id: int, first_name: string, pet_name: string|null, kind: string, stage: int, stage_name: string, streak: int, me: bool}>}
+     * @return array{joined: bool, rows: array<int, array<string, mixed>>, cup: array<int, array<string, mixed>>}
      */
     public static function board(User $me): array
     {
@@ -219,7 +219,11 @@ final class Pet
         ];
     }
 
-    /** Only what the sprite draws: the moonling peeking from the corner off Home (spec 2026-12-03-luna-moonling-peek). */
+    /**
+     * Only what the sprite draws: the moonling peeking from the corner off Home (spec 2026-12-03-luna-moonling-peek).
+     *
+     * @return array<string, mixed>
+     */
     public static function look(User $user): array
     {
         $pet = Moonlings::active($user);
@@ -325,7 +329,7 @@ final class Pet
      * What the pet panel shows besides `state` (spec 2026-11-25-luna-pet-social): what gives XP, this office week,
      * and the last 10 awards. Loaded only when the panel opens.
      *
-     * @return array{xp: array<string, int>, streak_bonus_max: int, week: list<array{date: string, day: string, status: string}>, recent: list<array{xp: int, label: string, at: string}>}
+     * @return array<string, mixed>
      */
     public static function detail(User $user): array
     {
@@ -341,7 +345,11 @@ final class Pet
         ];
     }
 
-    /** Mon–Fri of this office week: visited, missed, skipped (holiday or own leave) or upcoming (today included until visited). */
+    /**
+     * Mon–Fri of this office week: visited, missed, skipped (holiday or own leave) or upcoming (today included until visited).
+     *
+     * @return array<int, array{date: string, day: string, status: string}>
+     */
     private static function week(User $user): array
     {
         $today = self::today();
@@ -368,7 +376,11 @@ final class Pet
         })->all();
     }
 
-    /** The last 10 awards, newest first, each with a line a person can read. */
+    /**
+     * The last 10 awards, newest first, each with a line a person can read.
+     *
+     * @return array<int, array{xp: int, label: string, at: string}>
+     */
     private static function recent(User $user): array
     {
         // Pats and wardrobe unlocks give no XP, so they stay out of the XP list.
@@ -410,7 +422,7 @@ final class Pet
     /**
      * The stage of many people's active moonlings in one query (the board, duel challengers).
      *
-     * @param  list<int>  $userIds
+     * @param  array<int>  $userIds
      * @return array<int, int> stage by user id
      */
     public static function stages(array $userIds): array

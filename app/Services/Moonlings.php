@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Notifications\LunaNotice;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
+use LogicException;
 
 /**
  * Each person's collection of moonlings (spec 2026-11-25-luna-moonling-life, slice 6). One is active and gets the
@@ -130,7 +131,7 @@ final class Moonlings
      * Active moonlings of many people in one query (the board, duels, the cup). People who have none yet show as an
      * unnamed `moon`.
      *
-     * @param  list<int>  $userIds
+     * @param  array<int>  $userIds
      * @return Collection<int, Moonling> by user id
      */
     public static function activeOf(array $userIds): Collection
@@ -283,7 +284,11 @@ final class Moonlings
         ));
     }
 
-    /** Whether a dye can be used: open from the start, or unlocked (by its quest). */
+    /**
+     * Whether a dye can be used: open from the start, or unlocked (by its quest).
+     *
+     * @param  list<string>  $unlocked
+     */
     private static function dyeOpen(string $dye, array $unlocked): bool
     {
         return in_array($dye, self::OPEN_DYES, true) || in_array("dye:{$dye}", $unlocked, true);
@@ -303,7 +308,11 @@ final class Moonlings
         return $quest ? "{$quest['title']}: {$quest['goal']}" : 'Finish a moon quest';
     }
 
-    /** Whether a shade can be worn: open from the start, or unlocked. */
+    /**
+     * Whether a shade can be worn: open from the start, or unlocked.
+     *
+     * @param  list<string>  $unlocked
+     */
     private static function shadeOpen(string $shade, array $unlocked): bool
     {
         return ! isset(self::SHADE_UNLOCKS[$shade]) || in_array("shade:{$shade}", $unlocked, true);
@@ -312,7 +321,7 @@ final class Moonlings
     /** @return list<string> what the person has unlocked: item keys, `shade:{key}` and `dye:{key}` */
     public static function unlocked(User $user): array
     {
-        return PetEvent::query()->where('user_id', $user->id)->where('kind', 'unlock')->pluck('ref')->all();
+        return array_values(PetEvent::query()->where('user_id', $user->id)->where('kind', 'unlock')->pluck('ref')->map(fn (string $ref) => $ref)->all());
     }
 
     /**
@@ -330,8 +339,9 @@ final class Moonlings
             if (! in_array($data['palette'], self::PALETTES, true)) {
                 throw ValidationException::withMessages(['palette' => 'Pick one of the shades.']);
             }
-            if (! self::shadeOpen($data['palette'], $unlocked)) {
-                throw ValidationException::withMessages(['palette' => self::SHADE_UNLOCKS[$data['palette']].' to unlock that shade.']);
+            $how = self::SHADE_UNLOCKS[$data['palette']] ?? null;
+            if ($how !== null && ! self::shadeOpen($data['palette'], $unlocked)) {
+                throw ValidationException::withMessages(['palette' => $how.' to unlock that shade.']);
             }
         }
         if (array_key_exists('wear', $data)) {
@@ -371,7 +381,7 @@ final class Moonlings
      * The wardrobe in the panel: every shade, item and dye, with whether you have it and how to unlock it (`how` is
      * null for an open one).
      *
-     * @return array{palettes: list<array{key: string, unlocked: bool, how: string|null}>, items: list<array{key: string, slot: string, how: string|null, unlocked: bool}>, dyes: list<array{key: string, unlocked: bool, how: string|null}>}
+     * @return array{palettes: list<array{key: string, unlocked: bool, how: string|null}>, items: array<int, array{key: string, slot: string, how: string|null, unlocked: bool}>, dyes: list<array{key: string, unlocked: bool, how: string|null}>}
      */
     public static function wardrobe(User $user): array
     {
@@ -399,7 +409,7 @@ final class Moonlings
             // Only the grouped column is selected, as MySQL's ONLY_FULL_GROUP_BY requires.
             'eclipse' => PetEvent::query()->where('user_id', $user->id)->whereNotNull('moonling_id')
                 ->select('moonling_id')->groupBy('moonling_id')->havingRaw('sum(xp) >= ?', [Pet::STAGES[4]])
-                ->toBase()->limit(1)->get()->isNotEmpty(),
+                ->toBase()->exists(),
             // Item time and duty refs end in ":{office date}": count the dates (duty: HR work, slice 11).
             'aurora' => PetEvent::query()->where('user_id', $user->id)->whereIn('kind', ['item_time', 'duty'])->pluck('ref')
                 ->map(fn (string $ref) => substr($ref, strrpos($ref, ':') + 1))->unique()->count() >= 20,
@@ -407,7 +417,7 @@ final class Moonlings
             'sun' => PetEvent::query()->where('user_id', $user->id)->where('kind', 'visit')->count() >= 100,
             'planet' => PetEvent::query()->where('user_id', $user->id)->whereNotNull('moonling_id')
                 ->select('moonling_id')->groupBy('moonling_id')->havingRaw('sum(xp) >= ?', [Pet::STAGES[3]])
-                ->toBase()->get()->count() >= 3,
+                ->toBase()->getCountForPagination() >= 3,
             'meteor' => PetDuel::query()->where('status', 'done')->where('winner_id', $user->id)->count() >= 50,
             'galaxy' => collect(MoonQuests::QUESTS)->reject(fn (array $q) => $q['seasonal'])
                 ->every(fn (array $q) => PetEvent::query()->where('user_id', $user->id)->where('kind', 'unlock')
@@ -417,13 +427,14 @@ final class Moonlings
             // Visit refs are office dates: count the distinct months.
             'citylight' => PetEvent::query()->where('user_id', $user->id)->where('kind', 'visit')->pluck('ref')
                 ->map(fn (string $d) => substr($d, 0, 7))->unique()->count() >= 6,
+            default => throw new LogicException("No rule for the {$kind} egg."),
         };
     }
 
     /**
      * The moon nest: every moonling (the active one first), whether another can be raised, and the eggs.
      *
-     * @return array{moonlings: list<array<string, mixed>>, eggs: list<array{kind: string, how: string, earned: bool}>}
+     * @return array{moonlings: array<int, array<string, mixed>>, eggs: array<int, array{kind: string, how: string, earned: bool}>}
      */
     public static function nest(User $user): array
     {

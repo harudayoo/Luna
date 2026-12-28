@@ -64,7 +64,11 @@ class TimeLog extends Model
         return $min($this->time_out) - $min($this->time_in) - $lunch;
     }
 
-    /** Stored as a plain Y-m-d (as on Leave), so lookups by date string are exact on every driver. */
+    /**
+     * Stored as a plain Y-m-d (as on Leave), so lookups by date string are exact on every driver.
+     *
+     * @return Attribute<Carbon|null, mixed>
+     */
     protected function date(): Attribute
     {
         return Attribute::make(

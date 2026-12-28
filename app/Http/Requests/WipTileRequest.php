@@ -18,6 +18,7 @@ class WipTileRequest extends FormRequest
     /** Only the owner edits a tile (checked before validation, so nobody learns anything from errors). */
     public function authorize(): bool
     {
+        /** @var WipTile|null $tile */
         $tile = $this->route('tile');
 
         return $tile === null || $tile->user_id === $this->user()->id;
@@ -25,9 +26,12 @@ class WipTileRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        /** @var WipTile|null $tile */
+        $tile = $this->route('tile');
+
         $this->merge([
             // An edit keeps its tile's kind, so a link can't turn into a WIP tile and skip the WIP check.
-            'kind' => $this->route('tile')?->kind ?? ((string) $this->input('kind') ?: 'wip'),
+            'kind' => $tile->kind ?? ((string) $this->input('kind') ?: 'wip'),
             'tag' => strtoupper(trim((string) $this->input('tag'))),
             'name' => trim((string) $this->input('name')),
             'about' => trim((string) $this->input('about')) ?: null,
@@ -35,6 +39,7 @@ class WipTileRequest extends FormRequest
         ]);
     }
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         $url = $this->input('kind') === 'link'
@@ -61,6 +66,7 @@ class WipTileRequest extends FormRequest
             ];
     }
 
+    /** @return list<callable(Validator): mixed> */
     public function after(): array
     {
         return [
@@ -78,6 +84,7 @@ class WipTileRequest extends FormRequest
     /** @return array{kind: string, tag: string, name: string, about: string|null, url: string} */
     public function tile(): array
     {
+        /** @var array{kind: string, tag: string, name: string, about: string|null, url: string} */
         return $this->safe()->only(['kind', 'tag', 'name', 'about', 'url']);
     }
 }

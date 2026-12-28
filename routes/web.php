@@ -37,7 +37,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 // Each feature module keeps its routes in routes/modules/<module>.php (see resources/js/modules.ts).
-foreach (glob(__DIR__.'/modules/*.php') as $module) {
+foreach (glob(__DIR__.'/modules/*.php') ?: [] as $module) {
     require $module;
 }
 

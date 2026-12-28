@@ -47,7 +47,11 @@ class TimeController extends Controller
         ]);
     }
 
-    /** Their own days in a month (default: this one), newest first, with the time worked. */
+    /**
+     * Their own days in a month (default: this one), newest first, with the time worked.
+     *
+     * @return array<string, mixed>
+     */
     private static function history(User $user, ?string $month): array
     {
         $current = TimeLog::officeNow()->startOfMonth();
@@ -117,7 +121,11 @@ class TimeController extends Controller
 
     public const STEP_LABELS = ['time_in' => 'Time in', 'lunch_start' => 'Lunch start', 'lunch_end' => 'Lunch end', 'time_out' => 'Time out'];
 
-    /** Today's stamps for Home and Time: the four times and the next step (null once timed out). */
+    /**
+     * Today's stamps for Home and Time: the four times and the next step (null once timed out).
+     *
+     * @return array<string, mixed>
+     */
     public static function today(User $user): array
     {
         $date = TimeLog::officeNow()->toDateString();

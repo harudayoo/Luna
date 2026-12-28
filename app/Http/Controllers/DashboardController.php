@@ -41,7 +41,7 @@ class DashboardController extends Controller
 
         return Inertia::render('dashboard', [
             'pto' => [
-                'balance_hours' => $current?->startBalance ?? 0,
+                'balance_hours' => $current->startBalance ?? 0,
                 'hours_per_day' => $policy->hoursPerDay,
                 'next_payday' => $current?->end->toDateString(),
                 'next_accrual' => $current?->accrued,

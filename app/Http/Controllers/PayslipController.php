@@ -69,7 +69,11 @@ class PayslipController extends Controller
         ]);
     }
 
-    /** Everything the printed payslip shows (PayslipData on the page). */
+    /**
+     * Everything the printed payslip shows (PayslipData on the page).
+     *
+     * @return array<string, mixed>
+     */
     public static function document(Payslip $payslip): array
     {
         $money = fn (string $k) => (float) $payslip->{$k};

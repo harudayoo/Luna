@@ -47,6 +47,10 @@ final class Notify
      */
     public static function unpaidLeave(User $owner, User $actor, array $dates): void
     {
+        if ($dates === []) {
+            return;
+        }
+
         $through = CarbonImmutable::today()->max(max($dates)->endOfYear());
         $cutOffs = collect($owner->ptoLedger(Policy::current(), $through))
             ->filter(fn (CutOff $c) => $c->deductedHours > 0 && collect($dates)->contains(fn ($d) => $c->contains($d)));
@@ -115,7 +119,7 @@ final class Notify
         $people = $to->when($actor, fn ($q) => $q->whereKeyNot($actor->id))->get();
         if ($people->isNotEmpty()) {
             Notification::send($people, $notice);
-            self::ping($people->modelKeys());
+            self::ping(array_values($people->map(fn (User $u) => $u->id)->all()));
         }
     }
 

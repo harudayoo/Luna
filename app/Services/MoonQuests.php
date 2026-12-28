@@ -54,13 +54,21 @@ final class MoonQuests
 
     public const WEEKLY_XP = 5;
 
-    /** A quest's reward as an unlock ref: `dye:{key}` or `shade:{key}`. */
+    /**
+     * A quest's reward as an unlock ref: `dye:{key}` or `shade:{key}`.
+     *
+     * @param  array{dye?: string, shade?: string, ...}  $quest
+     */
     public static function ref(array $quest): string
     {
-        return isset($quest['dye']) ? "dye:{$quest['dye']}" : "shade:{$quest['shade']}";
+        return isset($quest['dye']) ? "dye:{$quest['dye']}" : 'shade:'.($quest['shade'] ?? '');
     }
 
-    /** The quest that pays a dye, if any. */
+    /**
+     * The quest that pays a dye, if any.
+     *
+     * @return array{title: string, goal: string, dye?: string, shade?: string, seasonal: bool}|null
+     */
     public static function forDye(string $dye): ?array
     {
         return collect(self::QUESTS)->first(fn (array $q) => ($q['dye'] ?? null) === $dye);
@@ -81,7 +89,7 @@ final class MoonQuests
             return;
         }
 
-        foreach (self::progress($user, $open->keys()->all()) as $key => [$progress, $target]) {
+        foreach (self::progress($user, array_values($open->keys()->all())) as $key => [$progress, $target]) {
             if ($target === 0 || $progress < $target) {
                 continue;
             }
@@ -105,7 +113,7 @@ final class MoonQuests
      * The Quests tab: every one-time quest with its progress (capped at its target), whether it's done and its
      * reward (a dye or a shade).
      *
-     * @return list<array{key: string, title: string, goal: string, progress: int, target: int, done: bool, dye: string|null, shade: string|null, seasonal: bool}>
+     * @return array<int, array{key: string, title: string, goal: string, progress: int, target: int, done: bool, dye: string|null, shade: string|null, seasonal: bool}>
      */
     public static function list(User $user): array
     {
@@ -130,7 +138,7 @@ final class MoonQuests
     /**
      * This week's quests for the Quests tab, the quest streak, and when they start again.
      *
-     * @return array{quests: list<array{key: string, title: string, progress: int, target: int, done: bool, xp: int}>, streak: int, resets: string}
+     * @return array{quests: array<int, array{key: string, title: string, progress: int, target: int, done: bool, xp: int}>, streak: int, resets: string}
      */
     public static function weekly(User $user): array
     {
@@ -159,7 +167,7 @@ final class MoonQuests
     /**
      * `streak` for many people at once (the board): one query.
      *
-     * @param  list<int>  $userIds
+     * @param  array<int>  $userIds
      * @return array<int, int>
      */
     public static function streaks(array $userIds): array
