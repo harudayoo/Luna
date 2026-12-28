@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Holiday;
 use App\Models\Leave;
+use App\Models\TimeLog;
 use App\Models\User;
 use App\Services\Payroll\PayRate;
 use App\Services\Pto\CutOff;
@@ -31,7 +32,7 @@ class AnalyticsController extends Controller
 
         /** @var User $user */
         $user = $request->user();
-        $today = CarbonImmutable::today();
+        $today = TimeLog::officeToday();
         $year = (int) $request->input('year', $today->year);
         $policy = Policy::current();
         $holidays = array_keys(Holiday::names());

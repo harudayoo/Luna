@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Holiday;
 use App\Models\Leave;
+use App\Models\TimeLog;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ class CalendarController extends Controller
 
         /** @var User $user */
         $user = $request->user();
-        $today = CarbonImmutable::today();
+        $today = TimeLog::officeToday();
         $first = $request->filled('month')
             ? CarbonImmutable::createFromFormat('!Y-m', $request->input('month'))
             : $today->startOfMonth();

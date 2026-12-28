@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreLeaveForRequest;
 use App\Models\Holiday;
 use App\Models\Leave;
+use App\Models\TimeLog;
 use App\Models\User;
 use App\Notifications\LunaNotice;
 use App\Services\Notify;
@@ -28,7 +29,7 @@ class TeamLeaveController extends Controller
     {
         $request->validate(['cutoff' => ['nullable', 'date_format:Y-m-d']]);
 
-        $today = CarbonImmutable::today();
+        $today = TimeLog::officeToday();
         [$start, $end] = Ledger::cutOffFor(CarbonImmutable::parse($request->input('cutoff', $today->toDateString())));
         $policy = Policy::current();
         $holidays = Holiday::names($start->toDateString(), $end->toDateString());

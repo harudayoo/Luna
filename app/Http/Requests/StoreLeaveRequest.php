@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\Holiday;
 use App\Models\Leave;
+use App\Models\TimeLog;
 use App\Models\User;
 use App\Services\Pto\Ledger;
 use App\Services\Pto\Policy;
@@ -186,7 +187,7 @@ class StoreLeaveRequest extends FormRequest
     {
         $from = CarbonImmutable::parse($this->input('from'));
         $to = CarbonImmutable::parse($this->input('to') ?: $this->input('from'));
-        $today = CarbonImmutable::today();
+        $today = TimeLog::officeToday();
         $policy = Policy::current();
         $user = $this->owner();
         $self = $user->id === $this->user()->id;

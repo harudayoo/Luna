@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\TimeLog;
 use App\Notifications\LunaNotice;
 use App\Services\Notify;
 use App\Services\Payroll\PayFrequency;
@@ -24,7 +25,7 @@ class FormulasController extends Controller
     public function show(): Response
     {
         $policy = Policy::current();
-        $today = CarbonImmutable::today();
+        $today = TimeLog::officeToday();
         $frequency = PaySchedule::frequencyOn($today);
         $changes = PaySchedule::changes();
 

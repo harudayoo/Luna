@@ -34,6 +34,12 @@ class TimeLog extends Model
         return CarbonImmutable::now(config('luna.office.timezone'));
     }
 
+    /** The office's date (Manila): a new day, cut-off or month starts at midnight there. */
+    public static function officeToday(): CarbonImmutable
+    {
+        return CarbonImmutable::parse(self::officeNow()->toDateString());
+    }
+
     /**
      * The stamps that may come next: Time in first; then Lunch start (or Time out, skipping lunch); Lunch end
      * after Lunch start; nothing after Time out.

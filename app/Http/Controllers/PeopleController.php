@@ -3,12 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Role;
+use App\Models\TimeLog;
 use App\Models\User;
 use App\Notifications\InviteNotification;
 use App\Services\Payroll\PayRate;
 use App\Services\Pet;
 use App\Services\Pto\Policy;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -24,7 +24,7 @@ class PeopleController extends Controller
 {
     public function index(Request $request): Response
     {
-        $today = CarbonImmutable::today();
+        $today = TimeLog::officeToday();
         $people = User::query()->orderBy('id')->get()->map(fn (User $user) => [
             'id' => $user->id,
             'name' => $user->name,

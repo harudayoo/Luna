@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\Role;
 use App\Events\NoticesChanged;
 use App\Models\Payslip;
+use App\Models\TimeLog;
 use App\Models\User;
 use App\Notifications\LunaNotice;
 use App\Services\Payroll\PaySchedule;
@@ -51,7 +52,7 @@ final class Notify
             return;
         }
 
-        $through = CarbonImmutable::today()->max(max($dates)->endOfYear());
+        $through = TimeLog::officeToday()->max(max($dates)->endOfYear());
         $cutOffs = collect($owner->ptoLedger(Policy::current(), $through))
             ->filter(fn (CutOff $c) => $c->deductedHours > 0 && collect($dates)->contains(fn ($d) => $c->contains($d)));
 
@@ -76,7 +77,7 @@ final class Notify
      */
     public static function payslipsDue(User $hr): void
     {
-        $today = CarbonImmutable::today();
+        $today = TimeLog::officeToday();
         [$start, $end] = PaySchedule::periodFor($today);
         if ($today->lessThan($end->subDays(2)) || ! $hr->can('hr')) {
             return;

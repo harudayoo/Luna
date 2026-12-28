@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\PayslipRequest;
 use App\Models\LateLog;
 use App\Models\Payslip;
+use App\Models\TimeLog;
 use App\Models\User;
 use App\Services\Payroll\PayFrequency;
 use App\Services\Payroll\PayRate;
@@ -30,7 +31,7 @@ class PayrollController extends Controller
     public function index(Request $request): Response
     {
         $request->validate(['cutoff' => ['nullable', 'date_format:Y-m-d']]);
-        $today = CarbonImmutable::today();
+        $today = TimeLog::officeToday();
         [$start, $end] = PaySchedule::periodFor(CarbonImmutable::parse($request->input('cutoff', $today->toDateString())));
 
         // Only payslips of this exact period: a cut-off payslip made before a switch to monthly isn't the month's.
@@ -116,7 +117,7 @@ class PayrollController extends Controller
             $inputs['absences'] = PayRate::forHours($user, $unpaidExact, Policy::current(), $start) ?? 0.0;
             // Declared lates (Time), at the same hourly rate, on their own line.
             $inputs['tardiness'] = $latePesos ?? 0.0;
-            $issued = CarbonImmutable::today()->toDateString();
+            $issued = TimeLog::officeToday()->toDateString();
         }
 
         return Inertia::render('people/payslip', [
@@ -219,7 +220,7 @@ class PayrollController extends Controller
      */
     private function unpaidHours(User $user, CarbonImmutable $start, CarbonImmutable $end): array
     {
-        $through = CarbonImmutable::today()->max($start->endOfYear());
+        $through = TimeLog::officeToday()->max($start->endOfYear());
         $exact = (float) collect($user->ptoLedger(Policy::current(), $through))
             ->filter(fn (CutOff $c) => $c->start->betweenIncluded($start, $end))
             ->sum(fn (CutOff $c) => $c->deductedHoursExact);

@@ -5,10 +5,10 @@ namespace App\Http\Controllers;
 use App\Http\Requests\HolidayRequest;
 use App\Models\Holiday;
 use App\Models\Leave;
+use App\Models\TimeLog;
 use App\Notifications\LunaNotice;
 use App\Services\Notify;
 use App\Services\Pet;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +25,7 @@ class HolidayController extends Controller
     public function index(Request $request): Response
     {
         $request->validate(['year' => ['nullable', 'integer', 'between:2000,2100']]);
-        $year = (int) $request->input('year', CarbonImmutable::today()->year);
+        $year = (int) $request->input('year', TimeLog::officeToday()->year);
 
         $holidays = Holiday::query()
             ->whereBetween('date', ["$year-01-01", "$year-12-31"])

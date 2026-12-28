@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreLeaveRequest;
 use App\Models\Holiday;
 use App\Models\Leave;
+use App\Models\TimeLog;
 use App\Models\User;
 use App\Notifications\LunaNotice;
 use App\Services\Notify;
@@ -29,7 +30,7 @@ class LeaveController extends Controller
         /** @var User $user */
         $user = $request->user();
         $policy = Policy::current();
-        $today = CarbonImmutable::today();
+        $today = TimeLog::officeToday();
         $ledger = $user->ptoLedger($policy, $today);
         $current = collect($ledger)->first(fn (CutOff $c) => $c->contains($today)) ?? $ledger[0] ?? null;
 
@@ -99,7 +100,7 @@ class LeaveController extends Controller
         $own = $leave->user_id === $user->id;
 
         // Employees cancel their own leave until its cut-off ends; HR and admin can fix anything.
-        abort_unless($user->can('hr') || ($own && ! $this->isLocked($leave, CarbonImmutable::today())), 403);
+        abort_unless($user->can('hr') || ($own && ! $this->isLocked($leave, TimeLog::officeToday())), 403);
 
         $leave->delete();
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Leave on '.$leave->date->format('M j').' cancelled.']);
@@ -121,7 +122,7 @@ class LeaveController extends Controller
             'start_balance' => $c->startBalance,
             'accrued' => $c->accrued,
             'taken_hours' => $c->takenHours,
-            'balance' => $c->balanceOn(CarbonImmutable::today()),
+            'balance' => $c->balanceOn(TimeLog::officeToday()),
             'deducted_hours' => $c->deductedHours,
             'deducted_pesos' => $c->deductedHours == 0 ? null : PayRate::forHours($user, $c->deductedHoursExact, $policy, $c->start),
         ];

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Payslip;
+use App\Models\TimeLog;
 use App\Models\User;
 use App\Notifications\LunaNotice;
 use App\Services\Notify;
@@ -26,13 +27,13 @@ class PayrollReleaseController extends Controller
         $data = $request->validate([
             'released' => ['required', 'boolean'],
             // HR may record an earlier day (pay handed out before it was marked in Luna), never a future one.
-            'released_on' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'released_on' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:'.TimeLog::officeToday()->toDateString()],
         ]);
         $name = $payslip->user->name;
 
         if ($data['released']) {
             $payslip->update([
-                'released_on' => $data['released_on'] ?? CarbonImmutable::today()->toDateString(),
+                'released_on' => $data['released_on'] ?? TimeLog::officeToday()->toDateString(),
                 'released_by' => $request->user()->id,
             ]);
             $this->tell($payslip, $request->user());
@@ -51,8 +52,8 @@ class PayrollReleaseController extends Controller
     {
         [$start] = $this->cutoff($request);
         $on = $request->validate([
-            'released_on' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
-        ])['released_on'] ?? CarbonImmutable::today()->toDateString();
+            'released_on' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:'.TimeLog::officeToday()->toDateString()],
+        ])['released_on'] ?? TimeLog::officeToday()->toDateString();
 
         $count = Payslip::query()
             ->where('period_start', $start->toDateString())
@@ -103,7 +104,7 @@ class PayrollReleaseController extends Controller
             'company' => PayslipController::COMPANY,
             'back' => route('people.payroll', ['cutoff' => $start->toDateString()]),
             'period' => ['start' => $start->toDateString(), 'end' => $end->toDateString()],
-            'printed_on' => CarbonImmutable::today()->toDateString(),
+            'printed_on' => TimeLog::officeToday()->toDateString(),
             'prepared_by' => $request->user()->name,
             'rows' => $slips->map(fn (Payslip $p) => [
                 'id' => $p->id,
