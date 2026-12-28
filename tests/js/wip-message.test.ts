@@ -20,21 +20,15 @@ const TODAY = '2026-11-13';
 afterEach(() => vi.restoreAllMocks());
 
 describe('wipMessage', () => {
-    it('reads like a person: greeting, what happened, thanks', () => {
-        // 0.15 picks an early entry of each list; the comma greeting runs on in lower case.
-        vi.spyOn(Math, 'random').mockReturnValue(0.15);
+    it('runs on after a comma greeting and starts a sentence after "!"', () => {
+        for (let i = 0; i < 200; i++) {
+            const m = wipMessage({ ...late, note: 'Traffic' }, TODAY);
 
-        expect(wipMessage(late, TODAY)).toBe(
-            "Hi team, quick heads up, I'm coming in late today, at 9:47 AM. Thanks!",
-        );
-    });
-
-    it('starts a new sentence after an exclamation greeting', () => {
-        vi.spyOn(Math, 'random').mockReturnValue(0);
-
-        expect(wipMessage(late, TODAY)).toBe(
-            "Hi team! Just a heads up, I'm running late today. I'm starting at 9:47 AM. Thank you!",
-        );
+            expect(m).toMatch(
+                /^(Hi|Hello|Hey|Good) [a-z, ]+(! [A-Z]|, (I\b|[a-z]))/,
+            );
+            expect(m).toContain('9:47 AM');
+        }
     });
 
     it('varies the wording from one late to the next', () => {
@@ -59,7 +53,7 @@ describe('wipMessage', () => {
         for (let i = 0; i < 20; i++) {
             const m = wipMessage({ ...late, note: 'Traffic on EDSA.' }, TODAY);
 
-            expect(m).toContain('traffic on EDSA');
+            expect(m).toMatch(/traffic.* on EDSA/i);
             expect(m).not.toContain('EDSA..');
         }
     });
@@ -130,7 +124,7 @@ describe('wipLeaveMessage', () => {
 
     it('gives the note as the reason, without doubling its full stop', () => {
         for (const m of many({ note: 'Dentist appointment.' })) {
-            expect(m).toContain('a dentist appointment');
+            expect(m).toContain('dentist appointment');
             expect(m).not.toContain('appointment..');
         }
     });
@@ -261,41 +255,103 @@ describe('sounds like a person', () => {
             );
             expect(m).not.toMatch(/(reason|context|details|note)( being)?:/i);
             expect(m).not.toMatch(/ {2}| ,| \.|\.\.|undefined|NaN|\{|\}/);
-            expect(m).toMatch(/ a family errand\b/);
+            expect(m).toMatch(/family errand\b/);
+            expect(m).not.toMatch(/due to|because of/);
         }
     });
 
+    // What people type, and what a person would say instead.
     it.each([
         [
-            'Dentist appointment',
-            /(for|due to|because of) a dentist appointment/,
+            'bank Errands',
+            /I (have|had) (some bank errands|some errands) to run|I (need|had) to run some errands at the bank/,
         ],
-        ['Emergency', /(due to|because of) an emergency/],
-        ['Heavy traffic', /(due to|because of) heavy traffic/],
-        ['Vacation', / for vacation/],
-        ["Mom's birthday", /(for|due to|because of) Mom's birthday/],
-        ['sick', /because I('m| was) sick/],
-        ['Not feeling well', /because I('m not| wasn't) feeling well/],
-        ['Attending a wedding', /because I('m| was) attending a wedding/],
-        ['Wedding of my sister', /a wedding of my sister/],
-        ['My son is sick', /because my son is sick/],
-        ['I have a fever', /because I have a fever/],
-        ['Overslept', /because I overslept/],
-        ['To renew my passport', /because I (need|had) to renew my passport/],
-        ['pick up my son', /because I (need|had) to pick up my son/],
-        ['Due to flooding', / due to flooding/],
+        [
+            'family visit during new year:',
+            /(I'm|I was) (visiting family for the New Year|spending the New Year with family)/,
+        ],
+        ['Dentist appointment', /I (have|had) a dentist appointment/],
+        ['Emergency', /I (have|had) an emergency/],
+        [
+            'Heavy traffic on EDSA',
+            /traffic on EDSA (is|was) heavy|stuck in heavy traffic on EDSA/i,
+        ],
+        ['Vacation', /(I'm|I was) (going )?on vacation/],
+        ["Mom's birthday", /it('s| was) my mom's birthday/i],
+        [
+            'sick',
+            /I('m not| wasn't) feeling well|I('m| was) (feeling )?(a bit )?under the weather/,
+        ],
+        [
+            'Not feeling well since last night',
+            /(feeling well|under the weather) since last night/,
+        ],
+        ['High fever', /I (have|had) a high fever/],
+        ['Attending a wedding', /I('m| was) attending a wedding/],
+        [
+            'Wedding of my sister',
+            /I('m| was) attending the wedding of my sister/,
+        ],
+        ['My son is sick', /my son is sick/i],
+        ['I have a fever', /I have a fever/],
+        ['Overslept', /I (overslept|woke up late)/],
+        ['To renew my passport', /I (need|had) to renew my passport/],
+        ['Passport renewal', /I (need|had) to renew my passport/],
+        [
+            'pick up my son from school',
+            /I (need|had) to pick up my son from school/,
+        ],
+        ['car wont start', /my car won't start/i],
+        [
+            'laundry',
+            /I (have|had) some laundry to do|I (need|had) to do some laundry/,
+        ],
+        ['no ride', /I (can't|couldn't) get a ride/],
+        ['new year', /celebrating the New Year/],
+        ['family lunch', /having a family lunch/],
+        ['my son has a checkup', /my son has a checkup/i],
+        ['Car broke down', /my car broke down/i],
+        ['No internet', /my internet (is|was) down|trouble with my internet/i],
+        [
+            'Personal matters',
+            /I (have|had) a personal matter to attend to|I (need|had) to take care of something personal/,
+        ],
+        ['Due to flooding', /there('s| was) flooding/i],
         [
             'Car broke down. Waiting for a tow',
-            /[.] Car broke down\. Waiting for a tow\./,
+            /[.!] Car broke down\. Waiting for a tow\./,
         ],
-        ['Costs $& more', /costs \$& more/],
-    ])('works the note "%s" into the sentence', (note, expected) => {
+        ['Costs $& more', /because of costs \$& more/],
+    ])('says "%s" the way a person would', (note, expected) => {
         for (const m of [
             ...lates(note, TODAY, 15),
             ...lates(note, '2026-11-12', 15),
             ...leaves(note, 5),
         ]) {
             expect(m).toMatch(expected);
+            expect(m).not.toMatch(/due to|:\.|[:;,]$|Errands/);
+        }
+    });
+
+    it('never drops a detail it does not understand', () => {
+        for (const note of [
+            'Dentist appointment at 3 in Makati',
+            'bank errands and groceries',
+            'quarterly blood donation drive',
+        ]) {
+            const last = note.split(' ').at(-1) as string;
+            for (const m of [...lates(note, TODAY, 15), ...leaves(note, 3)]) {
+                expect(m).toContain(last);
+            }
+        }
+    });
+
+    it('does not say "team" or "all" twice, or spell out what "today" is', () => {
+        for (const m of [...lates('Traffic'), ...leaves('Family visit')]) {
+            for (const word of [/\bteam\b/gi, /\ball\b/gi, /\beveryone\b/gi]) {
+                expect((m.match(word) ?? []).length).toBeLessThan(2);
+            }
+            expect(m).not.toMatch(/(today|tomorrow|yesterday) \(/);
         }
     });
 
