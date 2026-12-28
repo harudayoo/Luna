@@ -131,18 +131,14 @@ export default function Formulas({
                         </Formula>
                         <Formula
                             name="Balance"
-                            formula="carried over − hours taken, then + credit"
+                            formula="carried over + credit − hours taken"
                         >
-                            Leave comes off the hours carried over first; the
-                            cut-off&rsquo;s credit is added after. Unused hours
-                            carry over to the next cut-off and the next year.
+                            Unused hours carry over to the next cut-off and the
+                            next year.
                         </Formula>
-                        <Formula
-                            name="Unpaid hours"
-                            formula="hours taken − carried over"
-                        >
-                            Leave beyond the hours carried over is unpaid; the
-                            cut-off&rsquo;s credit doesn&rsquo;t cover it. It is
+                        <Formula name="Unpaid hours" formula="hours below zero">
+                            When the balance goes below zero, the shortfall is
+                            unpaid and the next cut-off starts from 0. It is
                             deducted on the payslip that covers that cut-off
                             {monthly
                                 ? ' (the month’s payslip adds up both cut-offs)'
