@@ -193,7 +193,8 @@ export default function MyLeave(props: Props) {
                                     took {hours(c.taken_hours)}
                                 </span>
                                 <span className="text-muted">
-                                    earned {hours(c.accrued)}
+                                    {c.end < today() ? 'earned' : 'earns'}{' '}
+                                    {hours(c.accrued)}
                                 </span>
                                 <span
                                     className={

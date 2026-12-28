@@ -32,6 +32,12 @@ final readonly class CutOff
         return $today->startOfDay()->greaterThan($this->end);
     }
 
+    /** What can be used as of a day: the credit only counts once the cut-off has ended. */
+    public function balanceOn(CarbonImmutable $today): float
+    {
+        return $this->hasEnded($today) ? $this->balance : round(max($this->startBalance - $this->takenHours, 0), 2);
+    }
+
     public function contains(CarbonImmutable $date): bool
     {
         return $date->betweenIncluded($this->start, $this->end);

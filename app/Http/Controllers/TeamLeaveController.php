@@ -45,7 +45,7 @@ class TeamLeaveController extends Controller
                 'start_balance' => $c?->startBalance ?? 0,
                 'accrued' => $c?->accrued ?? 0,
                 'taken_hours' => $c?->takenHours ?? 0,
-                'balance' => $c?->balance ?? 0,
+                'balance' => $c?->balanceOn($today) ?? 0,
                 'deducted_hours' => $c?->deductedHours ?? 0,
                 'deducted_pesos' => $c && $c->deductedHours > 0 ? PayRate::forHours($user, $c->deductedHoursExact, $policy, $c->start) : null,
                 'has_rate' => PayRate::hasRate($user),

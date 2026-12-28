@@ -121,7 +121,7 @@ class LeaveController extends Controller
             'start_balance' => $c->startBalance,
             'accrued' => $c->accrued,
             'taken_hours' => $c->takenHours,
-            'balance' => $c->balance,
+            'balance' => $c->balanceOn(CarbonImmutable::today()),
             'deducted_hours' => $c->deductedHours,
             'deducted_pesos' => $c->deductedHours == 0 ? null : PayRate::forHours($user, $c->deductedHoursExact, $policy, $c->start),
         ];

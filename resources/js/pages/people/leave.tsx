@@ -199,7 +199,8 @@ export default function TeamLeave({ cutoff, rows, totals }: Props) {
                         </div>
                         {r.started && (
                             <p className="text-xs text-muted">
-                                Started with {hours(r.start_balance)} · earned{' '}
+                                Started with {hours(r.start_balance)} ·{' '}
+                                {cutoff.ended ? 'earned' : 'earns'}{' '}
                                 {hours(r.accrued)} · took {hours(r.taken_hours)}
                             </p>
                         )}
